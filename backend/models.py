@@ -183,6 +183,7 @@ class ScenarioOutcome(BaseModel):
     co2_5y_t: float
     energy_kwh_y5: float
     cost_try: float
+    water_m3_per_year: float
 
 
 class PublicSummary(BaseModel):

@@ -58,6 +58,7 @@ BUILDING_INFLUENCE = {"park": 2.0, "okul_bahcesi": 1.2, "refuj": 3.0, "bos_arsa"
 SOIL_PREP_MULT = {"unknown": 1.3, "killi": 1.2, "kumlu": 1.1, "kirecli": 1.15, "kentsel_dolgu": 1.8}
 LAYER_SHARES = {"canopy": 0.40, "sub_canopy": 0.35, "shrub": 0.25}
 SURVIVAL_CURVE = [0.50, 0.78, 0.90, 0.96, 1.00]  # share of 5-yr mortality realised by year y
+WATER_M3_PER_TREE_YEAR = {"none": 0.2, "low": 0.5, "medium": 1.2, "high": 3.0}  # summer supplementary demand
 
 SOIL_PREP_TRY_M2 = 90.0
 MULCH_TRY_M2 = 40.0
@@ -86,6 +87,7 @@ ASSUMPTIONS = [
     "Carbon: annual uptake per tree = mature rate × min(1, (age/20)^1.3); conservative growth −20 %.",
     "Energy: affected floor area = site area × influence ratio; baseline cooling = clip(10 + 3·(Tmax−27), 5, 45) kWh/m²·yr; saving 6 % per °C air cooling.",
     "Household equivalent = 700 kWh/yr air-conditioning electricity.",
+    "Supplementary water demand (m³/tree·yr, mature-ish year 5): none 0.2, low 0.5, medium 1.2, high 3.0, × (1 + WSI/100).",
     "Costs are indicative 2026 TL unit prices (sapling + soil preparation + mulch + irrigation + 5-year maintenance).",
 ]
 
@@ -146,7 +148,7 @@ def approx_climate_zone(lat: float, lon: float) -> str:
         return "aegean"
     if lat < 37.6 and 29.0 <= lon < 36.6:
         return "mediterranean"
-    if lon >= 37.0 and lat < 38.6:
+    if 36.6 <= lon < 42.5 and lat < 38.3:
         return "southeast_anatolia"
     if lon >= 38.5:
         return "east_anatolia"
@@ -381,6 +383,11 @@ def simulate(components: list[tuple[dict, float, float]], saplings: int, planted
     return SimResult(survival, alive_total, cover_pct, lst_drop, air_drop, co2_cum_t, energy)
 
 
+def water_demand_m3(components: list[tuple[dict, int]], water_stress: float) -> float:
+    """Year-5 supplementary irrigation water demand of the surviving trees (m³/yr)."""
+    return r(sum(WATER_M3_PER_TREE_YEAR[sp["irrigation_need"]] * n for sp, n in components) * (1 + water_stress / 100.0), 0)
+
+
 def estimate_cost(saplings_by_species: Iterable[tuple[dict, int]], planted_area: float, site_area: float,
                   soil: str, irrigation: str) -> tuple[float, dict[str, float]]:
     saplings = sum(sp["unit_cost_try"] * n for sp, n in saplings_by_species)
@@ -573,11 +580,14 @@ def analyze(req: AnalyzeRequest, site: SiteData) -> AnalyzeResponse:
         label="platanus_monoculture", species_ids=["platanus_orientalis"], survival_pct=r(100 * sim_w.survival[-1], 1),
         lst_drop_c=r(sim_w.lst_drop[-1], 2), air_drop_c=r(sim_w.air_drop[-1], 2), co2_5y_t=r(sim_w.co2_cum_t[-1], 2),
         energy_kwh_y5=r(sim_w.energy_kwh[-1], 0), cost_try=w_cost,
+        water_m3_per_year=water_demand_m3([(platanus, int(sim_w.alive[-1]))], ctx_sel.water_stress),
     )
     kentra = ScenarioOutcome(
         label="kentra_mix", species_ids=[m.id for m in mix_items], survival_pct=summary.survival_pct,
         lst_drop_c=r(sel.lst_drop[-1], 2), air_drop_c=r(sel.air_drop[-1], 2), co2_5y_t=r(sel.co2_cum_t[-1], 2),
         energy_kwh_y5=r(sel.energy_kwh[-1], 0), cost_try=cost,
+        water_m3_per_year=water_demand_m3(
+            [(sp, int(n * sel.survival[-1])) for sp, n in counts], ctx_sel.water_stress),
     )
 
     return AnalyzeResponse(

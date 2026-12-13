@@ -75,6 +75,7 @@ function BandChart({
           stroke="none"
           fill={color}
           fillOpacity={0.18}
+          legendType="none"
           isAnimationActive={false}
         />
         <Line dataKey={nomKey} name={nominalLabel} stroke={color} strokeWidth={2.5} dot={{ r: 3 }} isAnimationActive={false} />
@@ -129,6 +130,7 @@ export default function TimelineTab({
           { metric: `${t('survival')} (%)`, wrong: w.survival_pct, kentra: k.survival_pct, digits: 0 },
           { metric: `${t('lstDrop')}`, wrong: w.lst_drop_c, kentra: k.lst_drop_c, digits: 1 },
           { metric: 't CO₂ (5y)', wrong: w.co2_5y_t, kentra: k.co2_5y_t, digits: 1 },
+          { metric: t('waterNeed'), wrong: w.water_m3_per_year, kentra: k.water_m3_per_year, digits: 0 },
         ]
       : []
   const common = { nominalLabel: t('nominal'), conservativeLabel: t('conservative'), yearLabel: t('year') }
@@ -147,7 +149,7 @@ export default function TimelineTab({
 
       {w && k && (
         <Card title={t('wrongVsKentra')} icon={<Scale className="size-4" />}>
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             {compareRows.map((row) => (
               <div key={row.metric} className="rounded-xl border border-white/10 bg-ink-900/60 p-3">
                 <div className="mb-2 text-xs font-medium text-slate-400">{row.metric}</div>

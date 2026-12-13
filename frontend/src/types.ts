@@ -147,6 +147,7 @@ export interface ScenarioOutcome {
   co2_5y_t: number
   energy_kwh_y5: number
   cost_try: number
+  water_m3_per_year: number
 }
 
 export interface PublicSummary {

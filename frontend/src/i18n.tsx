@@ -81,6 +81,8 @@ const tr = {
   wrongSpecies: 'Çınar monokültürü',
   kentraMix: 'KENTRA karışımı',
   energy: 'Klima enerji tasarrufu (kWh/yıl)',
+  waterNeed: 'Ek sulama suyu ihtiyacı (m³/yıl)',
+  keyIndicators: 'Temel göstergeler',
   compareTitle: 'Çoklu alan kıyaslama (Pareto)',
   compareHint: 'Kaydedilen analizlerden 2–6 tanesini seçin. Pareto optimal alanlar, başka hiçbir alan tarafından maliyet, soğutma, karbon ve hayatta kalma eksenlerinin tamamında geçilemeyen alanlardır.',
   saved: 'Kaydedilen analizler',
@@ -137,6 +139,7 @@ const tr = {
   publicExplain3: 'düşürür ve',
   publicExplain4: 'evin yıllık klima elektriğine denk enerji tasarrufu sağlar.',
   trees: 'yaşayan ağaç/çalı',
+  grayHint: 'Bu nokta pilot veri seti kapsamı dışında. Mühendis modunda kendi uydu analizinizden LST ve NDVI değerlerini girerek analizi tekrar çalıştırabilirsiniz.',
 }
 
 export type Dict = typeof tr
@@ -222,6 +225,8 @@ const en: Dict = {
   wrongSpecies: 'Plane monoculture',
   kentraMix: 'KENTRA mix',
   energy: 'AC energy saving (kWh/yr)',
+  waterNeed: 'Supplementary irrigation water (m³/yr)',
+  keyIndicators: 'Key indicators',
   compareTitle: 'Multi-site comparison (Pareto)',
   compareHint: 'Select 2–6 saved analyses. Pareto-optimal sites are those that no other site beats on all of cost, cooling, carbon and survival at once.',
   saved: 'Saved analyses',
@@ -278,6 +283,7 @@ const en: Dict = {
   publicExplain3: 'and save energy equal to the yearly AC electricity of',
   publicExplain4: 'homes.',
   trees: 'living trees/shrubs',
+  grayHint: 'This point is outside the pilot dataset coverage. In Engineer mode you can enter LST and NDVI from your own satellite analysis and re-run.',
 }
 
 export const DICTS: Record<Lang, Dict> = { tr, en }

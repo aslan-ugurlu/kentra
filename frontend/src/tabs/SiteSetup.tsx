@@ -72,7 +72,7 @@ export default function SiteSetup({
     result && result.request.lat === form.lat && result.request.lon === form.lon ? result : null
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[380px_1fr]">
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
       <div className="flex flex-col gap-5">
         <Card title={t('presets')} icon={<MapPin className="size-4" />}>
           <ul className="flex flex-col gap-2">

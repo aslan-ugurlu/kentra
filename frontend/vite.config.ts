@@ -6,7 +6,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     port: 5173,
-    proxy: { '/api': 'http://127.0.0.1:8000' },
+    // Override with KENTRA_API_URL=http://127.0.0.1:8765 npm run dev if port 8000 is taken
+    proxy: { '/api': process.env.KENTRA_API_URL ?? 'http://127.0.0.1:8000' },
   },
   build: { chunkSizeWarningLimit: 1200 },
 })

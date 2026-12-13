@@ -255,7 +255,7 @@ export default function VerdictTab({
             )}
 
             {/* Core metrics (compact for public, full for engineer) */}
-            <Card title={eng ? t('telemetry') : t('verdict')} icon={<Gauge className="size-4" />}>
+            <Card title={eng ? t('telemetry') : t('keyIndicators')} icon={<Gauge className="size-4" />}>
               <div className="grid grid-cols-3 gap-3">
                 <div>
                   <div className="text-xs text-slate-400">{t('uhiScore')}</div>
@@ -399,6 +399,10 @@ export default function VerdictTab({
             </Card>
           )}
         </>
+      )}
+
+      {v.code === 'GRAY' && v.reasons.some((r) => r.code === 'DATA_MISSING') && (
+        <p className="glass p-4 text-sm text-slate-300">{t('grayHint')}</p>
       )}
 
       {!s && eng && (

@@ -86,6 +86,10 @@ export default function App() {
     }
   }, [saved])
 
+  useEffect(() => {
+    window.scrollTo({ top: 0 })
+  }, [tab])
+
   const refreshHealth = useCallback(() => {
     api
       .health()

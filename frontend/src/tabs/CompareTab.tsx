@@ -65,7 +65,7 @@ export default function CompareTab({
   return (
     <div className="flex flex-col gap-5">
       <p className="text-sm text-slate-400">{t('compareHint')}</p>
-      <div className="grid gap-5 lg:grid-cols-[380px_1fr]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
         <Card
           title={`${t('saved')} (${saved.length})`}
           icon={<GitCompare className="size-4" />}
@@ -145,7 +145,7 @@ export default function CompareTab({
           )}
         </Card>
 
-        <div className="flex flex-col gap-5">
+        <div className="flex min-w-0 flex-col gap-5">
           <Card title={t('compareTitle')} icon={<ChartScatter className="size-4" />}>
             {res ? (
               <>
@@ -156,6 +156,7 @@ export default function CompareTab({
                       type="number"
                       dataKey="x"
                       name={t('cost')}
+                      domain={[(min: number) => Math.max(0, min * 0.85), (max: number) => max * 1.1]}
                       tick={{ fill: '#94a3b8', fontSize: 11 }}
                       stroke="#334155"
                       tickFormatter={(v: number) => `${formatNumber(v / 1e6, 1)}M`}
@@ -165,6 +166,7 @@ export default function CompareTab({
                       type="number"
                       dataKey="y"
                       name={t('cooling')}
+                      domain={[(min: number) => Math.max(0, Math.floor(min - 1)), (max: number) => Math.ceil(max + 1)]}
                       tick={{ fill: '#94a3b8', fontSize: 11 }}
                       stroke="#334155"
                       label={{ value: `${t('cooling')} ↑`, angle: -90, position: 'insideLeft', fill: '#94a3b8', fontSize: 11 }}
