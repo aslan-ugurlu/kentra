@@ -1,5 +1,4 @@
-import { BookOpen, Database, FlaskConical, Scale, ShieldCheck, TriangleAlert } from 'lucide-react'
-import { Card, VerdictBadge } from '../components/ui'
+import { Section, VerdictBadge } from '../components/ui'
 import { useI18n } from '../i18n'
 import type { AnalyzeResponse, Health, VerdictCode } from '../types'
 
@@ -101,42 +100,42 @@ export default function MethodologyTab({ result, health }: { result: AnalyzeResp
   const { t, pick } = useI18n()
   return (
     <div className="flex flex-col gap-5">
-      <Card title={t('methodTitle')} icon={<BookOpen className="size-4" />}>
-        <p className="max-w-3xl text-sm leading-relaxed text-slate-300">
+      <Section title={t('methodTitle')}>
+        <p className="max-w-3xl text-[13px] leading-relaxed text-muted">
           {pick({
             tr: 'KENTRA, kentsel ısı adası (UHI) şiddetini, kuraklık/su stresini ve arazi eğimini birlikte değerlendirerek Türkiye’nin iklim bölgelerine uygun yerli ve kurakçıl türlerden katmanlı bir mikro-orman karışımı önerir; 5 yıllık soğutma, enerji tasarrufu ve karbon etkisini nominal ve kurak yıl (konservatif) senaryolarıyla simüle eder. Tüm hesaplamalar açık kaynaklıdır ve her katsayı aşağıda listelenmiştir.',
             en: 'KENTRA jointly assesses urban heat island (UHI) intensity, drought/water stress and terrain slope, recommends a layered micro-forest mix of native and drought-hardy species suited to Turkey’s climate zones, and simulates 5-year cooling, energy savings and carbon impact under nominal and dry-year (conservative) scenarios. All calculations are open source and every coefficient is listed below.',
           })}
         </p>
-      </Card>
+      </Section>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <Card title={pick({ tr: 'Veri kaynakları & atıflar', en: 'Data sources & attributions' })} icon={<Database className="size-4" />}>
+        <Section title={pick({ tr: 'Veri kaynakları & atıflar', en: 'Data sources & attributions' })}>
           <ul className="flex flex-col gap-3">
             {SOURCES.map((s) => (
-              <li key={s.name} className="rounded-xl border border-white/10 bg-ink-900/60 p-3">
+              <li key={s.name} className="rounded-md border border-line bg-surface-2 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   {s.url ? (
-                    <a href={s.url} target="_blank" rel="noreferrer" className="text-sm font-semibold text-emerald-300 hover:text-emerald-200">
+                    <a href={s.url} target="_blank" rel="noreferrer" className="text-[13px] font-semibold text-accent hover:underline">
                       {s.name}
                     </a>
                   ) : (
-                    <span className="text-sm font-semibold text-slate-100">{s.name}</span>
+                    <span className="text-[13px] font-semibold text-fg">{s.name}</span>
                   )}
-                  <span className="rounded-full border border-white/10 px-2 py-0.5 text-[10px] text-slate-400">{s.license}</span>
+                  <span className="rounded-full border border-line px-2 py-0.5 text-[10px] text-muted">{s.license}</span>
                 </div>
-                <p className="mt-1 text-xs leading-relaxed text-slate-400">{pick(s)}</p>
+                <p className="mt-1 text-xs leading-relaxed text-muted">{pick(s)}</p>
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-xs text-emerald-300/90">{t('footerData')}</p>
-        </Card>
+          <p className="mt-3 text-xs text-accent">{t('footerData')}</p>
+        </Section>
 
         <div className="flex flex-col gap-5">
-          <Card title={pick({ tr: 'Karar kuralları', en: 'Decision rules' })} icon={<ShieldCheck className="size-4" />}>
+          <Section title={pick({ tr: 'Karar kuralları', en: 'Decision rules' })}>
             <ul className="flex flex-col gap-2.5">
               {VERDICTS.map((v) => (
-                <li key={v.code} className="flex items-start gap-3 text-sm text-slate-300">
+                <li key={v.code} className="flex items-start gap-3 text-[13px] text-muted">
                   <span className="w-20 shrink-0">
                     <VerdictBadge code={v.code} />
                   </span>
@@ -144,36 +143,36 @@ export default function MethodologyTab({ result, health }: { result: AnalyzeResp
                 </li>
               ))}
             </ul>
-          </Card>
-          <Card title={pick({ tr: 'Sınırlılıklar', en: 'Limitations' })} icon={<TriangleAlert className="size-4" />}>
-            <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm text-slate-300 marker:text-amber-400">
+          </Section>
+          <Section title={pick({ tr: 'Sınırlılıklar', en: 'Limitations' })}>
+            <ul className="flex list-disc flex-col gap-1.5 pl-5 text-[13px] text-muted marker:text-subtle">
               {LIMITS.map((l) => (
                 <li key={l.en}>{pick(l)}</li>
               ))}
             </ul>
-          </Card>
+          </Section>
         </div>
       </div>
 
-      <Card title={t('assumptions')} icon={<FlaskConical className="size-4" />}>
+      <Section title={t('assumptions')}>
         {result ? (
-          <ol className="flex list-decimal flex-col gap-1.5 pl-5 font-mono text-xs leading-relaxed text-slate-300 marker:text-emerald-400">
+          <ol className="flex list-decimal flex-col gap-1.5 pl-5 font-mono text-xs leading-relaxed text-muted marker:text-subtle">
             {result.assumptions.map((a) => (
               <li key={a}>{a}</li>
             ))}
           </ol>
         ) : (
-          <p className="text-sm text-slate-500">
+          <p className="text-[13px] text-subtle">
             {pick({
               tr: 'Model varsayımlarının tam listesi bir analiz çalıştırıldığında API yanıtıyla birlikte gösterilir (backend/engine.py → ASSUMPTIONS).',
               en: 'The full list of model assumptions is shown with the API response once an analysis has been run (backend/engine.py → ASSUMPTIONS).',
             })}
           </p>
         )}
-      </Card>
+      </Section>
 
-      <Card title={pick({ tr: 'Açık kaynak lisansları', en: 'Open-source licences' })} icon={<Scale className="size-4" />}>
-        <p className="mb-3 text-sm text-slate-300">
+      <Section title={pick({ tr: 'Açık kaynak lisansları', en: 'Open-source licences' })}>
+        <p className="mb-3 text-[13px] text-muted">
           {pick({
             tr: 'KENTRA, MIT Lisansı ile yayımlanır — Copyright (c) 2026 Nexorion. Hiçbir ücretli API veya gizli anahtar kullanılmaz.',
             en: 'KENTRA is released under the MIT License — Copyright (c) 2026 Nexorion. No paid API or secret key is used.',
@@ -181,18 +180,18 @@ export default function MethodologyTab({ result, health }: { result: AnalyzeResp
         </p>
         <div className="flex flex-wrap gap-2">
           {LIBS.map(([name, lic]) => (
-            <span key={name} className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-slate-300">
-              {name} <span className="text-slate-500">· {lic}</span>
+            <span key={name} className="rounded-full border border-line bg-surface-2 px-2.5 py-1 text-xs text-muted">
+              {name} <span className="text-subtle">· {lic}</span>
             </span>
           ))}
         </div>
         {health && (
-          <p className="num mt-4 font-mono text-[11px] text-slate-500">
+          <p className="num mt-4 font-mono text-[11px] text-subtle">
             API v{health.version} · species_db: {health.species_count} · pilot districts: {health.pilot_districts} · mode:{' '}
             {health.data_source_mode}
           </p>
         )}
-      </Card>
+      </Section>
     </div>
   )
 }

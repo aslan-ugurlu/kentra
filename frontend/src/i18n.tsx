@@ -139,6 +139,14 @@ const tr = {
   publicExplain3: 'düşürür ve',
   publicExplain4: 'evin yıllık klima elektriğine denk enerji tasarrufu sağlar.',
   trees: 'yaşayan ağaç/çalı',
+  lstLegend: 'Yaz yüzey sıcaklığı (LST)',
+  paretoChart: 'Maliyet ve soğutma',
+  paretoChartDesc: 'Nokta boyutu karbon tutumunu, kenar rengi kararı gösterir.',
+  compareEmpty: 'Soldan 2–6 analiz seçip “Kıyasla”ya basın.',
+  site: 'Alan',
+  conservativeShort: 'Kurak yıl',
+  yearShort: 'yıl',
+  speciesMixDesc: 'Miyawaki yöntemine göre üç katmanlı karışım: üst katman, orta katman ve kurakçıl çalı.',
   grayHint: 'Bu nokta pilot veri seti kapsamı dışında. Mühendis modunda kendi uydu analizinizden LST ve NDVI değerlerini girerek analizi tekrar çalıştırabilirsiniz.',
 }
 
@@ -283,6 +291,14 @@ const en: Dict = {
   publicExplain3: 'and save energy equal to the yearly AC electricity of',
   publicExplain4: 'homes.',
   trees: 'living trees/shrubs',
+  lstLegend: 'Summer land surface temp. (LST)',
+  paretoChart: 'Cost vs. cooling',
+  paretoChartDesc: 'Dot size shows carbon; outline colour shows the verdict.',
+  compareEmpty: 'Pick 2–6 analyses on the left and press “Compare”.',
+  site: 'Site',
+  conservativeShort: 'Dry year',
+  yearShort: 'yr',
+  speciesMixDesc: 'Three-layer Miyawaki-style mix: canopy, sub-canopy and drought-hardy shrub.',
   grayHint: 'This point is outside the pilot dataset coverage. In Engineer mode you can enter LST and NDVI from your own satellite analysis and re-run.',
 }
 

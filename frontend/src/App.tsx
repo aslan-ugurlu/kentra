@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { BookOpen, ChartColumn, GitCompare, MapPin, Sprout } from 'lucide-react'
 import { api } from './api'
-import { I18nContext, makeI18n, type DictKey } from './i18n'
+import { I18nContext, makeI18n } from './i18n'
+import { PALETTES, ThemeContext, type Theme } from './theme'
 import type {
   AnalyzeRequest,
   AnalyzeResponse,
@@ -12,7 +12,7 @@ import type {
   UncertaintyMode,
   ViewMode,
 } from './types'
-import Header from './components/Header'
+import Header, { type TabDef } from './components/Header'
 import Footer from './components/Footer'
 import SiteSetup from './tabs/SiteSetup'
 import VerdictTab from './tabs/VerdictTab'
@@ -22,12 +22,12 @@ import MethodologyTab from './tabs/MethodologyTab'
 
 type TabId = 'setup' | 'verdict' | 'timeline' | 'compare' | 'method'
 
-const TABS: { id: TabId; key: DictKey; Icon: typeof MapPin }[] = [
-  { id: 'setup', key: 'tabSetup', Icon: MapPin },
-  { id: 'verdict', key: 'tabVerdict', Icon: Sprout },
-  { id: 'timeline', key: 'tabTimeline', Icon: ChartColumn },
-  { id: 'compare', key: 'tabCompare', Icon: GitCompare },
-  { id: 'method', key: 'tabMethod', Icon: BookOpen },
+const TABS: TabDef<TabId>[] = [
+  { id: 'setup', key: 'tabSetup' },
+  { id: 'verdict', key: 'tabVerdict' },
+  { id: 'timeline', key: 'tabTimeline' },
+  { id: 'compare', key: 'tabCompare' },
+  { id: 'method', key: 'tabMethod' },
 ]
 
 export const DEFAULT_FORM: AnalyzeRequest = {
@@ -61,6 +61,7 @@ function loadLocal<T>(key: string, fallback: T): T {
 export default function App() {
   const [lang, setLang] = useState<Lang>(() => loadLocal<Lang>('kentra.lang', 'tr'))
   const [mode, setMode] = useState<ViewMode>(() => loadLocal<ViewMode>('kentra.mode', 'public'))
+  const [theme, setTheme] = useState<Theme>(() => loadLocal<Theme>('kentra.theme', 'dark'))
   const [tab, setTab] = useState<TabId>('setup')
   const [form, setForm] = useState<AnalyzeRequest>(DEFAULT_FORM)
   const [result, setResult] = useState<AnalyzeResponse | null>(null)
@@ -72,6 +73,14 @@ export default function App() {
   const [error, setError] = useState<string | null>(null)
 
   const i18n = useMemo(() => makeI18n(lang), [lang])
+  const themeValue = useMemo(() => ({ theme, palette: PALETTES[theme] }), [theme])
+
+  // Set the attribute synchronously so children that read CSS variables during their effects see the new theme.
+  const applyTheme = useCallback((next: Theme) => {
+    document.documentElement.dataset.theme = next
+    localStorage.setItem('kentra.theme', JSON.stringify(next))
+    setTheme(next)
+  }, [])
 
   useEffect(() => {
     localStorage.setItem('kentra.lang', JSON.stringify(lang))
@@ -137,74 +146,55 @@ export default function App() {
   }
 
   return (
-    <I18nContext.Provider value={i18n}>
-      <div className="flex min-h-dvh flex-col">
-        <Header lang={lang} setLang={setLang} mode={mode} setMode={setMode} health={health} apiDown={apiDown} />
+    <ThemeContext.Provider value={themeValue}>
+      <I18nContext.Provider value={i18n}>
+        <div className="flex min-h-dvh flex-col">
+          <Header
+            lang={lang}
+            setLang={setLang}
+            mode={mode}
+            setMode={setMode}
+            theme={theme}
+            setTheme={applyTheme}
+            health={health}
+            apiDown={apiDown}
+            tabs={TABS}
+            tab={tab}
+            setTab={setTab}
+            verdict={result?.verdict.code ?? null}
+          />
 
-        <nav className="sticky top-0 z-[1000] border-b border-white/5 bg-ink-950/80 backdrop-blur-xl">
-          <div className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-3 sm:px-6" role="tablist">
-            {TABS.map(({ id, key, Icon }) => {
-              const active = tab === id
-              return (
-                <button
-                  key={id}
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setTab(id)}
-                  className={`relative flex shrink-0 items-center gap-2 px-3 py-3 text-sm font-medium transition-colors ${
-                    active ? 'text-emerald-300' : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  <Icon className="size-4" aria-hidden />
-                  {i18n.t(key)}
-                  {id === 'verdict' && result && (
-                    <span
-                      className={`size-2 rounded-full ${
-                        { GREEN: 'bg-verdict-green', YELLOW: 'bg-verdict-yellow', RED: 'bg-verdict-red', GRAY: 'bg-verdict-gray' }[
-                          result.verdict.code
-                        ]
-                      }`}
-                    />
-                  )}
-                  {active && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-emerald-400" />}
-                </button>
-              )
-            })}
-          </div>
-        </nav>
+          <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-6 sm:px-6">
+            {tab === 'setup' && (
+              <SiteSetup
+                form={form}
+                setForm={setForm}
+                presets={presets}
+                mode={mode}
+                loading={loading}
+                error={error}
+                apiDown={apiDown}
+                result={result}
+                onAnalyze={() => void runAnalysis()}
+              />
+            )}
+            {tab === 'verdict' && (
+              <VerdictTab
+                result={result}
+                mode={mode}
+                loading={loading}
+                onUncertainty={setUncertainty}
+                goSetup={() => setTab('setup')}
+              />
+            )}
+            {tab === 'timeline' && <TimelineTab result={result} mode={mode} goSetup={() => setTab('setup')} />}
+            {tab === 'compare' && <CompareTab saved={saved} setSaved={setSaved} mode={mode} />}
+            {tab === 'method' && <MethodologyTab result={result} health={health} />}
+          </main>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-5 sm:px-6 sm:py-8">
-          {tab === 'setup' && (
-            <SiteSetup
-              form={form}
-              setForm={setForm}
-              presets={presets}
-              mode={mode}
-              loading={loading}
-              error={error}
-              apiDown={apiDown}
-              result={result}
-              onAnalyze={() => void runAnalysis()}
-            />
-          )}
-          {tab === 'verdict' && (
-            <VerdictTab
-              result={result}
-              mode={mode}
-              loading={loading}
-              onUncertainty={setUncertainty}
-              goSetup={() => setTab('setup')}
-            />
-          )}
-          {tab === 'timeline' && (
-            <TimelineTab result={result} mode={mode} goSetup={() => setTab('setup')} />
-          )}
-          {tab === 'compare' && <CompareTab saved={saved} setSaved={setSaved} mode={mode} />}
-          {tab === 'method' && <MethodologyTab result={result} health={health} />}
-        </main>
-
-        <Footer />
-      </div>
-    </I18nContext.Provider>
+          <Footer />
+        </div>
+      </I18nContext.Provider>
+    </ThemeContext.Provider>
   )
 }

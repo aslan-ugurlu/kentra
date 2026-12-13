@@ -7,7 +7,8 @@ import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import type { District, VerdictCode } from '../types'
 import { formatNumber } from '../i18n'
-import { VERDICT_STYLE } from './ui'
+import { verdictHex } from './ui'
+import { useTheme } from '../theme'
 
 /** LST (°C) → heat colour ramp (cool teal → amber → red) */
 export function lstColor(lst: number): string {
@@ -44,6 +45,7 @@ export default function MapPicker({
   onPick: (lat: number, lon: number) => void
   pointLabel: string
 }) {
+  const { theme } = useTheme()
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<L.Map | null>(null)
   const districtLayer = useRef<L.LayerGroup | null>(null)
@@ -88,7 +90,7 @@ export default function MapPicker({
     layer.clearLayers()
     for (const d of districts) {
       const color = lstColor(d.lst_summer_c)
-      L.circle([d.lat, d.lon], { radius: 2200, color, fillColor: color, fillOpacity: 0.28, weight: 1.5 })
+      L.circle([d.lat, d.lon], { radius: 2200, color, fillColor: color, fillOpacity: 0.22, weight: 1 })
         .bindTooltip(
           `<strong>${escapeHtml(d.city)} / ${escapeHtml(d.district)}</strong><br/>LST ${formatNumber(
             d.lst_summer_c,
@@ -110,13 +112,13 @@ export default function MapPicker({
     const map = mapRef.current
     if (!layer || !map) return
     layer.clearLayers()
-    const hex = verdict ? VERDICT_STYLE[verdict].hex : '#34d399'
+    const hex = verdict ? verdictHex(verdict) : theme === 'dark' ? '#e7ece9' : '#15201b'
     if (uhiScore !== null) {
       L.circle([lat, lon], {
         radius: 400 + uhiScore * 12,
-        color: '#f97316',
-        fillColor: '#ef4444',
-        fillOpacity: 0.12,
+        color: '#ea580c',
+        fillColor: '#ea580c',
+        fillOpacity: 0.08,
         weight: 1,
         dashArray: '4 6',
         interactive: false,
@@ -130,10 +132,10 @@ export default function MapPicker({
       weight: 2,
       interactive: false,
     }).addTo(layer)
-    L.circleMarker([lat, lon], { radius: 7, color: '#03110d', fillColor: hex, fillOpacity: 1, weight: 2 })
+    L.circleMarker([lat, lon], { radius: 6, color: theme === 'dark' ? '#0d1211' : '#ffffff', fillColor: hex, fillOpacity: 1, weight: 2 })
       .bindTooltip(escapeHtml(pointLabel), { permanent: true, direction: 'right', offset: [10, 0] })
       .addTo(layer)
-  }, [lat, lon, areaM2, uhiScore, verdict, pointLabel])
+  }, [lat, lon, areaM2, uhiScore, verdict, pointLabel, theme])
 
   // Fly to the selected point when it changes
   useEffect(() => {
@@ -143,5 +145,5 @@ export default function MapPicker({
     map.flyTo([lat, lon], zoom, { duration: 0.8 })
   }, [lat, lon])
 
-  return <div ref={containerRef} className="h-full min-h-[420px] w-full rounded-2xl" role="application" aria-label="Map" />
+  return <div ref={containerRef} className="h-full min-h-[420px] w-full" role="application" aria-label="Map" />
 }

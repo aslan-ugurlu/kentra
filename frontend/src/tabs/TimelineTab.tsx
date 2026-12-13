@@ -5,29 +5,31 @@ import {
   CartesianGrid,
   Cell,
   ComposedChart,
-  Legend,
   Line,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts'
-import { ChartColumn, Scale, ThermometerSun } from 'lucide-react'
-import { Card } from '../components/ui'
+import { Section } from '../components/ui'
 import { formatNumber, useI18n } from '../i18n'
+import { useTheme, type ChartPalette } from '../theme'
 import type { AnalyzeResponse, ViewMode } from '../types'
 import { EmptyState } from './VerdictTab'
 
-const AXIS = { stroke: '#64748b', fontSize: 11 }
-const GRID = <CartesianGrid stroke="rgb(255 255 255 / 0.06)" vertical={false} />
-const TOOLTIP_STYLE = {
-  contentStyle: {
-    background: 'rgb(6 26 20 / 0.95)',
-    border: '1px solid rgb(255 255 255 / 0.1)',
-    borderRadius: 10,
-    fontSize: 12,
-  },
-  labelStyle: { color: '#cbd5e1' },
+function tooltipProps(p: ChartPalette) {
+  return {
+    contentStyle: {
+      background: p.tooltipBg,
+      border: `1px solid ${p.tooltipBorder}`,
+      borderRadius: 6,
+      fontSize: 12,
+      boxShadow: 'none',
+      color: p.text,
+    },
+    labelStyle: { color: p.axis, marginBottom: 2 },
+    itemStyle: { color: p.text, padding: 0 },
+  }
 }
 
 function BandChart({
@@ -53,43 +55,39 @@ function BandChart({
   conservativeLabel: string
   yearLabel: string
 }) {
+  const { palette } = useTheme()
+  const axis = { fill: palette.axis, fontSize: 11 }
   return (
-    <ResponsiveContainer width="100%" height={280}>
-      <ComposedChart data={data} margin={{ top: 10, right: 12, bottom: 0, left: -8 }}>
-        {GRID}
-        <XAxis dataKey="year" tick={AXIS} stroke="#334155" tickFormatter={(y: number) => `${yearLabel} ${y}`} />
-        <YAxis tick={AXIS} stroke="#334155" tickFormatter={(v: number) => formatNumber(v, digits)} />
-        <Tooltip
-          {...TOOLTIP_STYLE}
-          labelFormatter={(y) => `${yearLabel} ${String(y)}`}
-          formatter={(value, name) =>
-            Array.isArray(value)
-              ? [`${formatNumber(Number(value[0]), digits)} – ${formatNumber(Number(value[1]), digits)} ${unit}`, String(name)]
-              : [`${formatNumber(Number(value), digits)} ${unit}`, String(name)]
-          }
-        />
-        <Legend wrapperStyle={{ fontSize: 12 }} />
-        <Area
-          dataKey={bandKey}
-          name={`${conservativeLabel} ↔ ${nominalLabel}`}
-          stroke="none"
-          fill={color}
-          fillOpacity={0.18}
-          legendType="none"
-          isAnimationActive={false}
-        />
-        <Line dataKey={nomKey} name={nominalLabel} stroke={color} strokeWidth={2.5} dot={{ r: 3 }} isAnimationActive={false} />
-        <Line
-          dataKey={consKey}
-          name={conservativeLabel}
-          stroke={color}
-          strokeDasharray="5 4"
-          strokeWidth={1.5}
-          dot={false}
-          isAnimationActive={false}
-        />
-      </ComposedChart>
-    </ResponsiveContainer>
+    <>
+      <div className="mb-2 flex flex-wrap gap-4 text-xs text-muted">
+        <span className="flex items-center gap-1.5">
+          <span className="h-0.5 w-4 rounded" style={{ background: color }} /> {nominalLabel}
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="w-4 border-t border-dashed" style={{ borderColor: color }} /> {conservativeLabel}
+        </span>
+      </div>
+      <ResponsiveContainer width="100%" height={240}>
+        <ComposedChart data={data} margin={{ top: 6, right: 8, bottom: 0, left: -12 }}>
+          <CartesianGrid stroke={palette.grid} vertical={false} />
+          <XAxis dataKey="year" tick={axis} stroke={palette.grid} tickLine={false} tickFormatter={(y: number) => `${yearLabel} ${y}`} />
+          <YAxis tick={axis} stroke="none" tickLine={false} tickFormatter={(v: number) => formatNumber(v, digits)} />
+          <Tooltip
+            {...tooltipProps(palette)}
+            cursor={{ stroke: palette.grid }}
+            labelFormatter={(y) => `${yearLabel} ${String(y)}`}
+            formatter={(value, name) =>
+              Array.isArray(value)
+                ? [`${formatNumber(Number(value[0]), digits)} – ${formatNumber(Number(value[1]), digits)} ${unit}`, String(name)]
+                : [`${formatNumber(Number(value), digits)} ${unit}`, String(name)]
+            }
+          />
+          <Area dataKey={bandKey} name={`${conservativeLabel} – ${nominalLabel}`} stroke="none" fill={color} fillOpacity={0.12} isAnimationActive={false} />
+          <Line dataKey={nomKey} name={nominalLabel} stroke={color} strokeWidth={2} dot={false} activeDot={{ r: 3.5 }} isAnimationActive={false} />
+          <Line dataKey={consKey} name={conservativeLabel} stroke={color} strokeDasharray="4 4" strokeWidth={1.25} dot={false} isAnimationActive={false} />
+        </ComposedChart>
+      </ResponsiveContainer>
+    </>
   )
 }
 
@@ -103,11 +101,13 @@ export default function TimelineTab({
   goSetup: () => void
 }) {
   const { t, fmt } = useI18n()
+  const { palette } = useTheme()
   if (!result || result.timeline.length === 0) return <EmptyState goSetup={goSetup} />
 
   const tl = result.timeline
+  const zero: [number, number] = [0, 0]
   const data = [
-    { year: 0, lstN: 0, lstC: 0, lstBand: [0, 0] as [number, number], co2N: 0, co2C: 0, co2Band: [0, 0] as [number, number], covN: 0, covC: 0, covBand: [0, 0] as [number, number] },
+    { year: 0, lstN: 0, lstC: 0, lstBand: zero, co2N: 0, co2C: 0, co2Band: zero, covN: 0, covC: 0, covBand: zero },
     ...tl.map((p) => ({
       year: p.year,
       lstN: p.lst_drop_c_nominal,
@@ -127,75 +127,79 @@ export default function TimelineTab({
   const compareRows =
     w && k
       ? [
-          { metric: `${t('survival')} (%)`, wrong: w.survival_pct, kentra: k.survival_pct, digits: 0 },
-          { metric: `${t('lstDrop')}`, wrong: w.lst_drop_c, kentra: k.lst_drop_c, digits: 1 },
-          { metric: 't CO₂ (5y)', wrong: w.co2_5y_t, kentra: k.co2_5y_t, digits: 1 },
-          { metric: t('waterNeed'), wrong: w.water_m3_per_year, kentra: k.water_m3_per_year, digits: 0 },
+          { metric: `${t('survival')} (%)`, wrong: w.survival_pct, kentra: k.survival_pct, digits: 0, better: 'high' },
+          { metric: t('lstDrop'), wrong: w.lst_drop_c, kentra: k.lst_drop_c, digits: 1, better: 'high' },
+          { metric: 't CO₂ (5y)', wrong: w.co2_5y_t, kentra: k.co2_5y_t, digits: 1, better: 'high' },
+          { metric: t('waterNeed'), wrong: w.water_m3_per_year, kentra: k.water_m3_per_year, digits: 0, better: 'low' },
         ]
       : []
   const common = { nominalLabel: t('nominal'), conservativeLabel: t('conservative'), yearLabel: t('year') }
 
   return (
-    <div className="flex flex-col gap-5">
-      <p className="text-sm text-slate-400">{t('bandNote')}</p>
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Card title={t('lstDrop')} icon={<ThermometerSun className="size-4" />}>
-          <BandChart data={data} nomKey="lstN" consKey="lstC" bandKey="lstBand" color="#38bdf8" unit="°C" digits={1} {...common} />
-        </Card>
-        <Card title={t('co2Cum')} icon={<ChartColumn className="size-4" />}>
-          <BandChart data={data} nomKey="co2N" consKey="co2C" bandKey="co2Band" color="#34d399" unit="t" digits={1} {...common} />
-        </Card>
+    <div className="flex flex-col gap-6">
+      <div>
+        <h1 className="text-xl font-semibold tracking-[-0.015em] text-fg">{t('timelineTitle')}</h1>
+        <p className="mt-1 text-[13px] text-muted">{t('bandNote')}</p>
+      </div>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Section title={t('lstDrop')}>
+          <BandChart data={data} nomKey="lstN" consKey="lstC" bandKey="lstBand" color={palette.cooling} unit="°C" digits={1} {...common} />
+        </Section>
+        <Section title={t('co2Cum')}>
+          <BandChart data={data} nomKey="co2N" consKey="co2C" bandKey="co2Band" color={palette.carbon} unit="t" digits={1} {...common} />
+        </Section>
       </div>
 
       {w && k && (
-        <Card title={t('wrongVsKentra')} icon={<Scale className="size-4" />}>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <Section title={t('wrongVsKentra')} flush>
+          <div className="grid gap-px bg-line md:grid-cols-2 xl:grid-cols-4">
             {compareRows.map((row) => (
-              <div key={row.metric} className="rounded-xl border border-white/10 bg-ink-900/60 p-3">
-                <div className="mb-2 text-xs font-medium text-slate-400">{row.metric}</div>
-                <ResponsiveContainer width="100%" height={120}>
+              <div key={row.metric} className="bg-surface p-4">
+                <div className="mb-2 text-xs text-muted">{row.metric}</div>
+                <ResponsiveContainer width="100%" height={84}>
                   <BarChart
                     data={[
                       { name: t('wrongSpecies'), value: row.wrong },
                       { name: t('kentraMix'), value: row.kentra },
                     ]}
                     layout="vertical"
-                    margin={{ top: 0, right: 40, bottom: 0, left: 0 }}
+                    margin={{ top: 0, right: 44, bottom: 0, left: 0 }}
+                    barCategoryGap={8}
                   >
                     <XAxis type="number" hide domain={[0, 'dataMax']} />
-                    <YAxis type="category" dataKey="name" width={110} tick={{ ...AXIS, fill: '#cbd5e1' }} stroke="none" />
-                    <Tooltip {...TOOLTIP_STYLE} formatter={(v) => formatNumber(Number(v), row.digits)} cursor={{ fill: 'rgb(255 255 255 / 0.04)' }} />
+                    <YAxis type="category" dataKey="name" width={104} tick={{ fill: palette.axis, fontSize: 11 }} stroke="none" tickLine={false} />
+                    <Tooltip {...tooltipProps(palette)} formatter={(v) => formatNumber(Number(v), row.digits)} cursor={{ fill: palette.grid }} />
                     <RBar
                       dataKey="value"
-                      radius={[0, 6, 6, 0]}
+                      radius={[0, 3, 3, 0]}
                       isAnimationActive={false}
                       label={{
                         position: 'right',
-                        fill: '#e2e8f0',
+                        fill: palette.text,
                         fontSize: 12,
                         formatter: (v: unknown) => formatNumber(Number(v), row.digits),
                       }}
                     >
-                      <Cell fill="#f43f5e" />
-                      <Cell fill="#34d399" />
+                      <Cell fill={palette.neutral} />
+                      <Cell fill={palette.good} />
                     </RBar>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             ))}
           </div>
-          <p className="mt-3 text-xs text-slate-500">
+          <p className="num border-t border-line px-4 py-2.5 text-xs text-subtle">
             {t('wrongSpecies')}: {fmt(w.cost_try)} TL · {t('kentraMix')}: {fmt(k.cost_try)} TL
           </p>
-        </Card>
+        </Section>
       )}
 
-      <Card title={t('canopyCover')} icon={<ChartColumn className="size-4" />}>
-        <BandChart data={data} nomKey="covN" consKey="covC" bandKey="covBand" color="#a3e635" unit="%" digits={0} {...common} />
-      </Card>
+      <Section title={t('canopyCover')}>
+        <BandChart data={data} nomKey="covN" consKey="covC" bandKey="covBand" color={palette.canopy} unit="%" digits={0} {...common} />
+      </Section>
 
       {mode === 'engineer' && (
-        <Card title={t('timelineTitle')}>
+        <Section title={t('timelineTitle')} flush>
           <div className="overflow-x-auto">
             <table className="data-table num">
               <thead>
@@ -210,7 +214,7 @@ export default function TimelineTab({
                   <th>{t('energy')} N / C</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="font-mono">
                 {tl.map((p) => (
                   <tr key={p.year}>
                     <td>{p.year}</td>
@@ -226,7 +230,7 @@ export default function TimelineTab({
               </tbody>
             </table>
           </div>
-        </Card>
+        </Section>
       )}
     </div>
   )

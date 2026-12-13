@@ -1,114 +1,134 @@
 import type { ReactNode } from 'react'
-import { Languages, Users, Wrench } from 'lucide-react'
-import { useI18n } from '../i18n'
-import type { Health, Lang, ViewMode } from '../types'
-import { DataSourceBadge } from './ui'
+import { Moon, Sun } from 'lucide-react'
+import { useI18n, type DictKey } from '../i18n'
+import type { Theme } from '../theme'
+import type { Health, Lang, VerdictCode, ViewMode } from '../types'
+import { DataSourceLabel, Segmented, VERDICT_STYLE } from './ui'
 
-export function Logo({ className = 'size-10' }: { className?: string }) {
+/** Mark: three stacked strokes = the three Miyawaki layers (canopy, sub-canopy, shrub). */
+export function Logo({ className = 'size-7' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 64 64" className={className} aria-hidden>
-      <defs>
-        <linearGradient id="kentra-g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#6ee7b7" />
-          <stop offset="1" stopColor="#059669" />
-        </linearGradient>
-      </defs>
-      <rect width="64" height="64" rx="16" fill="#0a221b" stroke="rgb(255 255 255 / 0.1)" />
-      <path d="M32 9c-9.5 9.5-15 18-15 26a15 15 0 0 0 30 0c0-8-5.5-16.5-15-26z" fill="url(#kentra-g)" />
-      <path
-        d="M32 22v33M32 37l-7-6.5M32 45.5l8-7"
-        stroke="#03110d"
-        strokeWidth="3.4"
-        strokeLinecap="round"
-        fill="none"
-      />
+    <svg viewBox="0 0 32 32" className={className} aria-hidden>
+      <rect width="32" height="32" rx="7" className="fill-fg" />
+      <rect x="7" y="8.5" width="18" height="3.2" rx="1.6" className="fill-bg" />
+      <rect x="9.5" y="14.4" width="13" height="3.2" rx="1.6" className="fill-bg" opacity="0.8" />
+      <rect x="12" y="20.3" width="8" height="3.2" rx="1.6" className="fill-accent" />
     </svg>
   )
 }
 
-function Segmented<T extends string>({
-  value,
-  options,
-  onChange,
-  label,
-}: {
-  value: T
-  options: { value: T; label: ReactNode }[]
-  onChange: (v: T) => void
-  label: string
-}) {
-  return (
-    <div className="flex rounded-lg border border-white/10 bg-white/5 p-0.5" role="group" aria-label={label}>
-      {options.map((o) => (
-        <button
-          key={o.value}
-          onClick={() => onChange(o.value)}
-          aria-pressed={value === o.value}
-          className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
-            value === o.value ? 'bg-emerald-500 text-ink-950' : 'text-slate-300 hover:text-white'
-          }`}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  )
+export interface TabDef<T extends string> {
+  id: T
+  key: DictKey
 }
 
-export default function Header({
+export default function Header<T extends string>({
   lang,
   setLang,
   mode,
   setMode,
+  theme,
+  setTheme,
   health,
   apiDown,
+  tabs,
+  tab,
+  setTab,
+  verdict,
 }: {
   lang: Lang
   setLang: (l: Lang) => void
   mode: ViewMode
   setMode: (m: ViewMode) => void
+  theme: Theme
+  setTheme: (t: Theme) => void
   health: Health | null
   apiDown: boolean
+  tabs: TabDef<T>[]
+  tab: T
+  setTab: (t: T) => void
+  verdict: VerdictCode | null
 }) {
   const { t } = useI18n()
+  const controls: ReactNode = (
+    <div className="flex flex-wrap items-center gap-2">
+      <Segmented
+        label="View mode"
+        value={mode}
+        onChange={setMode}
+        options={[
+          { value: 'public', label: t('modePublic') },
+          { value: 'engineer', label: t('modeEngineer') },
+        ]}
+      />
+      <Segmented
+        label="Language"
+        value={lang}
+        onChange={setLang}
+        options={[
+          { value: 'tr', label: 'TR' },
+          { value: 'en', label: 'EN' },
+        ]}
+      />
+      <button
+        type="button"
+        onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+        className="btn-ghost size-8 px-0"
+        aria-label={theme === 'dark' ? 'Light theme' : 'Dark theme'}
+        title={theme === 'dark' ? 'Light theme' : 'Dark theme'}
+      >
+        {theme === 'dark' ? <Sun className="size-4" aria-hidden /> : <Moon className="size-4" aria-hidden />}
+      </button>
+    </div>
+  )
+
   return (
-    <header className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-4 px-3 pt-5 pb-4 sm:px-6">
-      <div className="flex items-center gap-3">
-        <Logo />
-        <div>
-          <div className="flex items-baseline gap-2">
-            <h1 className="text-2xl font-black tracking-[0.18em] text-white">KENTRA</h1>
-            <span className="text-xs font-medium text-emerald-400/80">{t('by')}</span>
+    <header className="sticky top-0 z-[1000] border-b border-line bg-bg/90 backdrop-blur-md">
+      <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 pt-3 sm:px-6">
+        <div className="flex items-center gap-3">
+          <Logo />
+          <div className="leading-tight">
+            <div className="flex items-baseline gap-2">
+              <span className="text-[15px] font-semibold tracking-[0.12em] text-fg">KENTRA</span>
+              <span className="text-xs text-subtle">{t('by')}</span>
+            </div>
+            <p className="hidden text-xs text-muted md:block">{t('tagline')}</p>
           </div>
-          <p className="max-w-md text-xs text-slate-400">{t('tagline')}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-4">
+          {apiDown ? (
+            <span className="inline-flex items-center gap-2 text-xs text-danger">
+              <span className="size-2 rounded-full bg-danger" /> API offline
+            </span>
+          ) : (
+            health && <DataSourceLabel mode={health.data_source_mode} />
+          )}
+          {controls}
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {health && !apiDown && <DataSourceBadge mode={health.data_source_mode} />}
-        {apiDown && (
-          <span className="rounded-full border border-rose-400/30 bg-rose-400/10 px-2.5 py-1 text-[11px] text-rose-300">
-            API offline
-          </span>
-        )}
-        <Segmented
-          label="View mode"
-          value={mode}
-          onChange={setMode}
-          options={[
-            { value: 'public', label: <><Users className="size-3.5" aria-hidden />{t('modePublic')}</> },
-            { value: 'engineer', label: <><Wrench className="size-3.5" aria-hidden />{t('modeEngineer')}</> },
-          ]}
-        />
-        <Segmented
-          label="Language"
-          value={lang}
-          onChange={setLang}
-          options={[
-            { value: 'tr', label: <><Languages className="size-3.5" aria-hidden />TR</> },
-            { value: 'en', label: 'EN' },
-          ]}
-        />
-      </div>
+      <nav className="mx-auto mt-2 flex max-w-[1320px] gap-5 overflow-x-auto px-4 sm:px-6" role="tablist">
+        {tabs.map(({ id, key }, i) => {
+          const active = tab === id
+          return (
+            <button
+              key={id}
+              role="tab"
+              aria-selected={active}
+              onClick={() => setTab(id)}
+              className={`relative flex shrink-0 items-center gap-2 py-2.5 text-[13px] transition-colors ${
+                active ? 'font-medium text-fg' : 'text-muted hover:text-fg'
+              }`}
+            >
+              <span className="num font-mono text-[11px] text-subtle">0{i + 1}</span>
+              {t(key)}
+              {id === 'verdict' && verdict && (
+                <span className={`size-1.5 rounded-full ${VERDICT_STYLE[verdict].dot}`} aria-label={verdict} />
+              )}
+              {active && <span className="absolute inset-x-0 -bottom-px h-[2px] bg-fg" />}
+            </button>
+          )
+        })}
+      </nav>
     </header>
   )
 }

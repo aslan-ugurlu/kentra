@@ -4,7 +4,15 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#04140f" />
+    <meta name="theme-color" content="#0d1211" />
+    <script>
+      try {
+        var t = JSON.parse(localStorage.getItem('kentra.theme') || '"dark"')
+        document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark'
+      } catch (e) {
+        document.documentElement.dataset.theme = 'dark'
+      }
+    </script>
     <meta name="description" content="KENTRA — Kentsel ısı adası ve kuraklık için mikro-orman karar motoru. by Nexorion" />
     <title>KENTRA — Mikro-Orman Karar Motoru · by Nexorion</title>
   </head>
