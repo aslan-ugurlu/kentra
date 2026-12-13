@@ -54,3 +54,4 @@ notes/
 # ---------- IIS deploy package (local build output) ----------
 iis-deploy/
 iis-deploy*.zip
+kentra-backend*.zip
