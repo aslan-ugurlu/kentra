@@ -59,7 +59,7 @@ def health() -> dict:
 def presets() -> dict:
     pilot = data_sources.load_pilot()
     return {"presets": pilot["presets"], "coverage_radius_km": pilot["coverage_radius_km"],
-            "districts": [{k: d[k] for k in ("id", "city", "district", "lat", "lon")} for d in pilot["districts"]]}
+            "districts": [{k: d[k] for k in ("id", "city", "district", "lat", "lon", "lst_summer_c", "ndvi")} for d in pilot["districts"]]}
 
 
 @app.get("/api/species")
