@@ -50,3 +50,6 @@ prompts/
 notes/
 *.prompt
 *.prompt.txt
+
+# ---------- IIS deploy package (local build output) ----------
+iis-deploy/
