@@ -88,21 +88,21 @@ cd backend
 python -m venv .venv
 # Windows: .venv\Scripts\activate   |   macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-uvicorn main:app --port 8000
+python -m uvicorn main:app --port 8765
 ```
 
-Tarayıcıda **http://localhost:8000** adresini açın. API belgeleri: **http://localhost:8000/docs**
+Tarayıcıda **http://localhost:8765** adresini açın. API belgeleri: **http://localhost:8765/docs**
 
 ### Geliştirme modu (hot reload)
 
 ```bash
 # Terminal 1 — backend
-cd backend && uvicorn main:app --reload --port 8000
-# Terminal 2 — frontend (http://localhost:5173, /api isteklerini 8000'e yönlendirir)
+cd backend && python -m uvicorn main:app --reload --port 8765
+# Terminal 2 — frontend (http://localhost:5173, /api isteklerini 8765'e yönlendirir)
 cd frontend && npm run dev
 ```
 
-> Port 8000 doluysa: `uvicorn main:app --port 8765` ve `KENTRA_API_URL=http://127.0.0.1:8765 npm run dev`.
+> `uvicorn` komutu PATH'te yoksa her zaman `python -m uvicorn` kullanın. Port 8765 doluysa başka bir port seçip `KENTRA_API_URL=http://127.0.0.1:<port> npm run dev` ile çalıştırın.
 
 ### Testler
 
@@ -113,14 +113,14 @@ cd frontend && npm run build  # TypeScript strict + üretim derlemesi
 
 ### Yapılandırma (isteğe bağlı)
 
-`.env.example` dosyasını `.env` olarak kopyalayın ve `uvicorn main:app --env-file ../.env` ile çalıştırın.
+`.env.example` dosyasını `.env` olarak kopyalayın ve `python -m uvicorn main:app --port 8765 --env-file ../.env` ile çalıştırın.
 
 | Değişken | Varsayılan | Açıklama |
 |---|---|---|
 | `KENTRA_OFFLINE` | `0` | `1` ise canlı API atlanır, yalnızca yerel pilot veri seti kullanılır |
 | `KENTRA_LIVE_TIMEOUT` | `6` | Canlı Open-Meteo istek zaman aşımı (sn) |
 | `KENTRA_CORS_ORIGINS` | `http://localhost:5173,…` | İzin verilen CORS kökenleri |
-| `KENTRA_API_URL` | `http://127.0.0.1:8000` | Vite geliştirme sunucusunun `/api` proxy hedefi |
+| `KENTRA_API_URL` | `http://127.0.0.1:8765` | Vite geliştirme sunucusunun `/api` proxy hedefi |
 
 ## 🔌 API Özeti
 
@@ -136,7 +136,7 @@ cd frontend && npm run build  # TypeScript strict + üretim derlemesi
 <summary><b>Örnek istek</b></summary>
 
 ```bash
-curl -X POST http://localhost:8000/api/analyze -H "Content-Type: application/json" -d '{
+curl -X POST http://localhost:8765/api/analyze -H "Content-Type: application/json" -d '{
   "lat": 36.9914, "lon": 35.3308, "area_m2": 6000,
   "site_type": "park", "irrigation_access": "limited", "soil_type": "killi",
   "budget_try": 3000000, "uncertainty_mode": "conservative"
