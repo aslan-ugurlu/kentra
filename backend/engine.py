@@ -78,7 +78,7 @@ ASSUMPTIONS = [
     "Water stress = 100·(0.5·(0.9−AI)/0.7 + 0.3·(Tmax−28)/14 + 0.2·(700−P)/500), AI = P/ET0 (UNEP aridity index).",
     "Conservative scenario: precipitation −30 %, summer Tmax +2 °C, ET0 +8 % (dry year / +2 °C climate stress test).",
     "Slope from 5-point DEM stencil (centre + 4 neighbours at 100 m): slope = √(dz/dx² + dz/dy²)·100.",
-    "Species score = weighted fit (drought 0.28, heat 0.14, rainfall 0.14, cold 0.16, slope 0.10, irrigation 0.18) × native × soil × invasive multipliers; a limiting factor < 0.35 applies a Liebig penalty.",
+    "Species score = weighted fit (drought 0.28, heat 0.14, rainfall 0.14, cold 0.16, slope 0.10, irrigation 0.18) × native × soil × invasive multipliers; a limiting factor f < 0.5 multiplies the score by (0.3 + 1.4·f) (Liebig penalty).",
     "Survival = (0.15 + 0.80·score/100) × (1 − establishment penalty[irrigation] × clip(WSI/70, 0.3, 1.3)).",
     "Planting density (saplings/m²): none 1.5, limited 2.5, regular 3.0 (Miyawaki-inspired, adapted to water availability).",
     "Canopy radius grows as r5·(y/5)^0.9; canopy cover = planted fraction × (1 − e^(−Σ crown area / planted area)).",
@@ -259,8 +259,8 @@ def score_species(sp: dict, ctx: ClimateContext) -> tuple[float, float, SpeciesF
 
     base = 0.28 * f_d + 0.14 * f_h + 0.14 * f_r + 0.16 * f_c + 0.10 * f_s + 0.18 * f_i
     limiting = min(f_d, f_h, f_r, f_c, f_s, f_i)
-    if limiting < 0.35:
-        base *= 0.5 + limiting  # Liebig's law of the minimum
+    if limiting < 0.5:
+        base *= 0.3 + 1.4 * limiting  # Liebig's law of the minimum (continuous at 0.5)
 
     native = 1.0 if ctx.climate_zone in sp["native_regions"] else 0.85
     soil = 1.0 if ctx.soil == "unknown" or ctx.soil in sp["soil_tolerance"] else 0.85
