@@ -125,11 +125,11 @@ export default function SiteSetup({
           <h2 className="text-xs font-medium text-muted">{t('siteForm')}</h2>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t('lat')} htmlFor="lat">
-              <input id="lat" className="field num font-mono" type="number" step="0.0001" min={-90} max={90} required
+              <input id="lat" className="field num font-mono" type="number" step="any" min={-90} max={90} required
                 value={form.lat} onChange={(e) => set('lat', Number(e.target.value))} />
             </Field>
             <Field label={t('lon')} htmlFor="lon">
-              <input id="lon" className="field num font-mono" type="number" step="0.0001" min={-180} max={180} required
+              <input id="lon" className="field num font-mono" type="number" step="any" min={-180} max={180} required
                 value={form.lon} onChange={(e) => set('lon', Number(e.target.value))} />
             </Field>
           </div>

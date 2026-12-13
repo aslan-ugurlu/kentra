@@ -117,6 +117,23 @@ export default function App() {
       .catch(() => setApiDown(true))
   }, [refreshHealth])
 
+  // While the API is unreachable, keep retrying so the page recovers once the backend starts.
+  useEffect(() => {
+    if (!apiDown) return
+    const id = window.setInterval(() => {
+      api
+        .health()
+        .then((h) => {
+          setHealth(h)
+          setApiDown(false)
+          setError(null)
+          return api.presets().then(setPresets)
+        })
+        .catch(() => undefined)
+    }, 5000)
+    return () => window.clearInterval(id)
+  }, [apiDown])
+
   const runAnalysis = useCallback(
     async (overrides?: Partial<AnalyzeRequest>, goTo: TabId | null = 'verdict') => {
       const body = { ...form, ...overrides }
