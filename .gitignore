@@ -1,0 +1,52 @@
+# ---------- Python ----------
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ---------- Node / Frontend ----------
+node_modules/
+dist/
+build/
+.vite/
+*.tsbuildinfo
+
+# ---------- Environment & secrets ----------
+.env
+.env.*
+!.env.example
+
+# ---------- Logs ----------
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ---------- OS / Editor ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+
+# ---------- Documentation & AI assistant files (kept local) ----------
+*.md
+!README.md
+CLAUDE.md
+AGENTS.md
+.claude/
+.cursor/
+.aider*
+prompts/
+notes/
+*.prompt
+*.prompt.txt
