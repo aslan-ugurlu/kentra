@@ -1,0 +1,127 @@
+{
+  "version": "2026.1",
+  "coverage_radius_km": 25,
+  "notes": "Representative pilot profiles. Summer LST and NDVI values are illustrative figures in the ranges reported by Landsat-8/9 TIRS and Sentinel-2 based urban heat island studies of Turkish cities; climate normals are rounded long-term values. They are suitable for demonstration and offline fallback, not as a substitute for a site-specific remote sensing analysis.",
+  "districts": [
+    {
+      "id": "istanbul_bagcilar", "city": "İstanbul", "district": "Bağcılar",
+      "lat": 41.0390, "lon": 28.8567, "climate_zone": "marmara",
+      "lst_summer_c": 46.5, "rural_ref_c": 36.0, "ndvi": 0.12, "impervious_pct": 88,
+      "annual_precip_mm": 640, "summer_tmax_c": 29.5, "winter_min_c": 3.5, "et0_annual_mm": 950,
+      "solar_kwh_m2_day": 4.1, "elevation_m": 75, "slope_pct": 2.5, "soil_profile": "kentsel_dolgu"
+    },
+    {
+      "id": "istanbul_kadikoy", "city": "İstanbul", "district": "Kadıköy",
+      "lat": 40.9900, "lon": 29.0300, "climate_zone": "marmara",
+      "lst_summer_c": 41.0, "rural_ref_c": 36.0, "ndvi": 0.22, "impervious_pct": 78,
+      "annual_precip_mm": 680, "summer_tmax_c": 28.8, "winter_min_c": 4.5, "et0_annual_mm": 930,
+      "solar_kwh_m2_day": 4.1, "elevation_m": 30, "slope_pct": 4.0, "soil_profile": "killi"
+    },
+    {
+      "id": "istanbul_esenyurt", "city": "İstanbul", "district": "Esenyurt",
+      "lat": 41.0340, "lon": 28.6800, "climate_zone": "marmara",
+      "lst_summer_c": 45.0, "rural_ref_c": 36.0, "ndvi": 0.15, "impervious_pct": 82,
+      "annual_precip_mm": 620, "summer_tmax_c": 30.0, "winter_min_c": 2.5, "et0_annual_mm": 960,
+      "solar_kwh_m2_day": 4.1, "elevation_m": 90, "slope_pct": 3.5, "soil_profile": "kentsel_dolgu"
+    },
+    {
+      "id": "istanbul_belgrad", "city": "İstanbul", "district": "Belgrad Ormanı (Sarıyer)",
+      "lat": 41.1800, "lon": 28.9850, "climate_zone": "marmara",
+      "lst_summer_c": 31.5, "rural_ref_c": 36.0, "ndvi": 0.78, "impervious_pct": 4,
+      "annual_precip_mm": 1000, "summer_tmax_c": 27.5, "winter_min_c": 2.0, "et0_annual_mm": 880,
+      "solar_kwh_m2_day": 4.0, "elevation_m": 140, "slope_pct": 11.0, "soil_profile": "killi"
+    },
+    {
+      "id": "ankara_cankaya", "city": "Ankara", "district": "Çankaya",
+      "lat": 39.9000, "lon": 32.8600, "climate_zone": "central_anatolia",
+      "lst_summer_c": 43.0, "rural_ref_c": 39.5, "ndvi": 0.24, "impervious_pct": 72,
+      "annual_precip_mm": 390, "summer_tmax_c": 30.5, "winter_min_c": -3.5, "et0_annual_mm": 1150,
+      "solar_kwh_m2_day": 4.6, "elevation_m": 950, "slope_pct": 9.0, "soil_profile": "killi"
+    },
+    {
+      "id": "ankara_mamak", "city": "Ankara", "district": "Mamak",
+      "lat": 39.9250, "lon": 32.9200, "climate_zone": "central_anatolia",
+      "lst_summer_c": 47.0, "rural_ref_c": 39.5, "ndvi": 0.10, "impervious_pct": 70,
+      "annual_precip_mm": 380, "summer_tmax_c": 31.0, "winter_min_c": -4.0, "et0_annual_mm": 1180,
+      "solar_kwh_m2_day": 4.6, "elevation_m": 1000, "slope_pct": 14.0, "soil_profile": "kentsel_dolgu"
+    },
+    {
+      "id": "izmir_bornova", "city": "İzmir", "district": "Bornova",
+      "lat": 38.4620, "lon": 27.2190, "climate_zone": "aegean",
+      "lst_summer_c": 49.0, "rural_ref_c": 40.5, "ndvi": 0.13, "impervious_pct": 85,
+      "annual_precip_mm": 690, "summer_tmax_c": 34.0, "winter_min_c": 5.0, "et0_annual_mm": 1350,
+      "solar_kwh_m2_day": 4.9, "elevation_m": 40, "slope_pct": 5.0, "soil_profile": "kentsel_dolgu"
+    },
+    {
+      "id": "izmir_konak", "city": "İzmir", "district": "Konak",
+      "lat": 38.4189, "lon": 27.1287, "climate_zone": "aegean",
+      "lst_summer_c": 46.0, "rural_ref_c": 40.5, "ndvi": 0.16, "impervious_pct": 90,
+      "annual_precip_mm": 700, "summer_tmax_c": 33.5, "winter_min_c": 6.0, "et0_annual_mm": 1320,
+      "solar_kwh_m2_day": 4.9, "elevation_m": 20, "slope_pct": 6.0, "soil_profile": "kentsel_dolgu"
+    },
+    {
+      "id": "adana_seyhan", "city": "Adana", "district": "Seyhan",
+      "lat": 36.9914, "lon": 35.3308, "climate_zone": "mediterranean",
+      "lst_summer_c": 50.5, "rural_ref_c": 41.0, "ndvi": 0.14, "impervious_pct": 83,
+      "annual_precip_mm": 650, "summer_tmax_c": 35.5, "winter_min_c": 5.5, "et0_annual_mm": 1450,
+      "solar_kwh_m2_day": 5.0, "elevation_m": 25, "slope_pct": 1.5, "soil_profile": "killi"
+    },
+    {
+      "id": "konya_selcuklu", "city": "Konya", "district": "Selçuklu",
+      "lat": 37.9500, "lon": 32.5000, "climate_zone": "central_anatolia",
+      "lst_summer_c": 46.5, "rural_ref_c": 41.5, "ndvi": 0.09, "impervious_pct": 55,
+      "annual_precip_mm": 320, "summer_tmax_c": 31.0, "winter_min_c": -4.5, "et0_annual_mm": 1250,
+      "solar_kwh_m2_day": 4.8, "elevation_m": 1020, "slope_pct": 2.0, "soil_profile": "kirecli"
+    }
+  ],
+  "presets": [
+    {
+      "id": "istanbul_bagcilar_meydan", "pilot_id": "istanbul_bagcilar",
+      "name_tr": "İstanbul — Bağcılar Meydanı", "name_en": "Istanbul — Bağcılar Square",
+      "lat": 41.0390, "lon": 28.8567, "area_m2": 4000, "site_type": "park",
+      "irrigation_access": "regular", "soil_type": "kentsel_dolgu", "budget_try": 3500000,
+      "expected_tr": "Yoğun ısı adası, düzenli sulama — yüksek öncelikli mikro-orman adayı.",
+      "expected_en": "Intense heat island with regular irrigation — high-priority micro-forest candidate."
+    },
+    {
+      "id": "ankara_mamak_okul", "pilot_id": "ankara_mamak",
+      "name_tr": "Ankara — Mamak Okul Bahçesi", "name_en": "Ankara — Mamak School Yard",
+      "lat": 39.9250, "lon": 32.9200, "area_m2": 1800, "site_type": "okul_bahcesi",
+      "irrigation_access": "limited", "soil_type": "kentsel_dolgu", "budget_try": 900000,
+      "expected_tr": "Step iklimi, soğuk kış; soğuğa ve kuraklığa dayanıklı tür karışımı gerekir.",
+      "expected_en": "Steppe climate with cold winters; needs a cold- and drought-hardy mix."
+    },
+    {
+      "id": "izmir_bornova_sanayi", "pilot_id": "izmir_bornova",
+      "name_tr": "İzmir — Bornova Sanayi Çevresi", "name_en": "Izmir — Bornova Industrial Zone",
+      "lat": 38.4620, "lon": 27.2190, "area_m2": 8000, "site_type": "bos_arsa",
+      "irrigation_access": "none", "soil_type": "kentsel_dolgu", "budget_try": 2500000,
+      "expected_tr": "Çok sıcak ve sulamasız; kurak yıl senaryosunda risk sınırında.",
+      "expected_en": "Very hot and unirrigated; borderline risk in the dry-year scenario."
+    },
+    {
+      "id": "adana_seyhan_park", "pilot_id": "adana_seyhan",
+      "name_tr": "Adana — Seyhan Park Alanı", "name_en": "Adana — Seyhan Park Area",
+      "lat": 36.9914, "lon": 35.3308, "area_m2": 6000, "site_type": "park",
+      "irrigation_access": "limited", "soil_type": "killi", "budget_try": 3000000,
+      "expected_tr": "Türkiye'nin en sıcak kentsel alanlarından; can suyu desteğiyle güçlü aday.",
+      "expected_en": "One of Turkey's hottest urban areas; strong candidate with establishment watering."
+    },
+    {
+      "id": "konya_selcuklu_arsa", "pilot_id": "konya_selcuklu",
+      "name_tr": "Konya — Selçuklu Boş Arsa", "name_en": "Konya — Selçuklu Vacant Lot",
+      "lat": 37.9500, "lon": 32.5000, "area_m2": 12000, "site_type": "bos_arsa",
+      "irrigation_access": "none", "soil_type": "kirecli", "budget_try": 2000000,
+      "expected_tr": "Yarı kurak step; sulamasız dikimde hayatta kalma kritik.",
+      "expected_en": "Semi-arid steppe; survival is critical without irrigation."
+    },
+    {
+      "id": "istanbul_belgrad_orman", "pilot_id": "istanbul_belgrad",
+      "name_tr": "İstanbul — Belgrad Ormanı (Zaten Yeşil Test)", "name_en": "Istanbul — Belgrad Forest (Already Green Test)",
+      "lat": 41.1800, "lon": 28.9850, "area_m2": 5000, "site_type": "park",
+      "irrigation_access": "none", "soil_type": "killi", "budget_try": null,
+      "expected_tr": "Zaten yoğun orman (NDVI > 0.6): ağaçlandırma önceliği yok, RED beklenir.",
+      "expected_en": "Already dense forest (NDVI > 0.6): no afforestation priority, RED expected."
+    }
+  ]
+}
