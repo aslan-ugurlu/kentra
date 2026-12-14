@@ -51,6 +51,45 @@ export interface SiteData {
   data_source: DataSourceMode
   provenance: Record<string, string>
   notes: string[]
+  field_sources: Record<string, FieldSourceClass>
+  climate_period: string | null
+  climate_quality: ClimateQuality | null
+  data_issues: Reason[]
+}
+
+export type FieldSourceClass =
+  | 'OPEN_METEO_HISTORICAL'
+  | 'OPEN_METEO_ELEVATION_DEM'
+  | 'PILOT_REPRESENTATIVE'
+  | 'USER_INPUT'
+  | 'MODEL_ASSUMPTION'
+
+export interface VariableCoverage {
+  received: number
+  valid_days: number
+  missing_days: number
+  invalid_values: number
+  coverage_pct: number
+}
+
+export interface ClimateQuality {
+  source: string
+  period: string
+  year: number
+  leap_year: boolean
+  expected_days: number
+  received_dates: number
+  valid_unique_dates: number
+  missing_dates: number
+  duplicate_dates: number
+  invalid_dates: number
+  out_of_period_dates: number
+  unordered: boolean
+  length_mismatch: Record<string, number>
+  coverage: Record<string, VariableCoverage>
+  tmax_below_tmin_days: number
+  accepted: boolean
+  rejection_reasons: string[]
 }
 
 export interface CoreMetrics {
@@ -241,6 +280,9 @@ export interface CompareResultItem extends CompareItem {
   dominated_by: string[]
   utopia_distance: number | null
   rank: number | null
+  conditional: boolean
+  exclusion_reason: 'VERDICT_RED' | 'VERDICT_GRAY' | 'MISSING_METRICS' | 'INVALID_METRICS' | null
+  exclusion_fields: string[]
 }
 
 export interface CompareResponse {
@@ -248,6 +290,8 @@ export interface CompareResponse {
   items: CompareResultItem[]
   pareto_ids: string[]
   notes: string[]
+  eligible_count: number
+  ranking_policy: Record<string, string>
 }
 
 export interface SavedAnalysis {

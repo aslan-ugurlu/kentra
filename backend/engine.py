@@ -561,6 +561,7 @@ def _analyze_valid(req: AnalyzeRequest, site: SiteData) -> AnalyzeResponse:
     impervious = site.impervious_pct if site.impervious_pct is not None else DEFAULT_IMPERVIOUS[req.site_type]
     warnings: list[Reason] = list(site.data_issues)
     if site.impervious_pct is None:
+        site.field_sources["impervious_pct"] = "MODEL_ASSUMPTION"
         warnings.append(R("IMPERVIOUS_ASSUMED", f"Geçirimsiz yüzey oranı alan tipinden varsayıldı (%{impervious}).",
                           f"Impervious share assumed from site type ({impervious}%)."))
 

@@ -33,6 +33,35 @@ export function exportCsv(res: AnalyzeResponse) {
   parts.push(`# lat,lon,${res.request.lat},${res.request.lon}`)
   parts.push('# Weather & elevation data by Open-Meteo.com (CC BY 4.0)')
   parts.push('')
+  parts.push('[verdict_reasons]')
+  parts.push(rows(['code', 'tr', 'en'], res.verdict.reasons.map((r) => [r.code, r.tr, r.en])))
+  parts.push('')
+  if (res.warnings.length) {
+    parts.push('[warnings]')
+    parts.push(rows(['code', 'tr', 'en'], res.warnings.map((w) => [w.code, w.tr, w.en])))
+    parts.push('')
+  }
+  const fs = res.site.field_sources ?? {}
+  if (Object.keys(fs).length) {
+    parts.push('[data_sources]')
+    parts.push(
+      rows(
+        ['field', 'value', 'source_class'],
+        Object.entries(fs).map(([f, cls]) => [f, (res.site as unknown as Record<string, unknown>)[f], cls]),
+      ),
+    )
+    if (res.site.climate_period) parts.push(rows(['climate_period'], [[res.site.climate_period]]))
+    parts.push('')
+  }
+  const q = res.site.climate_quality
+  if (q) {
+    parts.push('[climate_quality]')
+    parts.push(rows(['year', 'accepted', 'expected_days', 'missing_dates', 'duplicate_dates', 'rejection_reasons'],
+      [[q.year, q.accepted, q.expected_days, q.missing_dates, q.duplicate_dates, q.rejection_reasons.join(' | ')]]))
+    parts.push(rows(['variable', 'valid_days', 'missing_days', 'invalid_values', 'coverage_pct'],
+      Object.entries(q.coverage).map(([k, c]) => [k, c.valid_days, c.missing_days, c.invalid_values, c.coverage_pct])))
+    parts.push('')
+  }
   if (res.metrics) {
     parts.push('[metrics]')
     parts.push(rows(['metric', 'value'], Object.entries(res.metrics)))

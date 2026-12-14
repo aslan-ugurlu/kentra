@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { api } from './api'
+import { api, ApiError } from './api'
 import { I18nContext, makeI18n } from './i18n'
 import { PALETTES, ThemeContext, type Theme } from './theme'
 import type {
@@ -148,13 +148,18 @@ export default function App() {
         if (goTo) setTab(goTo)
         refreshHealth()
       } catch (e) {
-        setError(e instanceof Error ? e.message : String(e))
-        setApiDown(true)
+        if (e instanceof ApiError) {
+          // The API answered (e.g. HTTP 422 for invalid input): show the message, the server is not down.
+          setError(e.status === 422 ? `${i18n.t('validationError')} — ${e.message}` : e.message)
+        } else {
+          setError(e instanceof Error ? e.message : String(e))
+          setApiDown(true)
+        }
       } finally {
         setLoading(false)
       }
     },
-    [form, refreshHealth],
+    [form, refreshHealth, i18n],
   )
 
   const setUncertainty = (m: UncertaintyMode) => {

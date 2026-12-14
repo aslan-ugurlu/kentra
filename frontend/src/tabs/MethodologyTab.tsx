@@ -7,29 +7,29 @@ const SOURCES = [
     name: 'Open-Meteo Historical Weather API (ERA5 / ERA5-Land reanalysis)',
     license: 'CC BY 4.0',
     url: 'https://open-meteo.com/en/docs/historical-weather-api',
-    tr: 'Son tam yılın günlük maksimum/minimum sıcaklık, yağış, FAO-56 referans evapotranspirasyon (ET0) ve kısa dalga radyasyon verisi. API anahtarı gerekmez.',
-    en: 'Daily max/min temperature, precipitation, FAO-56 reference evapotranspiration (ET0) and shortwave radiation for the last full year. No API key required.',
+    tr: 'Tarihsel meteorolojik veri: son tamamlanmış takvim yılının günlük maksimum/minimum sıcaklık, yağış, FAO-56 referans evapotranspirasyon (ET0) ve kısa dalga radyasyonu. Tek bir yıldır; uzun dönem iklim normali değildir. Yıllık toplamlar yalnızca tarih dizisi, dizi uzunlukları, artık yıl, tekrarlanan/sırasız tarihler, NaN/negatif değerler ve Tmax ≥ Tmin kontrollerinden geçerse ve kritik değişkenlerde her gün geçerliyse üretilir; eksik günler sıfır kabul edilmez. API anahtarı gerekmez.',
+    en: 'Historical weather data: daily max/min temperature, precipitation, FAO-56 reference evapotranspiration (ET0) and shortwave radiation for the last completed calendar year. It is a single year, not a long-term climate normal. Annual totals are produced only if the date series, array lengths, leap year, duplicate/unordered dates, NaN/negative values and Tmax ≥ Tmin checks pass and every day of the critical variables is valid; missing days are never treated as zero. No API key required.',
   },
   {
     name: 'Open-Meteo Elevation API (Copernicus DEM GLO-90)',
     license: 'CC BY 4.0',
     url: 'https://open-meteo.com/en/docs/elevation-api',
-    tr: 'Seçilen nokta ve 100 m uzaklıktaki 4 komşu noktanın (K/G/D/B) rakımı; eğim merkezi farklar yöntemiyle hesaplanır.',
-    en: 'Elevation of the selected point and 4 neighbours 100 m away (N/S/E/W); slope is computed with central differences.',
+    tr: 'Copernicus DEM kaynaklı yükselti: seçilen nokta ve 100 m uzaklıktaki 4 komşu noktanın (K/G/D/B) rakımı; beş değerin tamamı geçerli ve sonlu olmalıdır. Eğim merkezi farklar yöntemiyle hesaplanır.',
+    en: 'Copernicus DEM based elevation of the selected point and 4 neighbours 100 m away (N/S/E/W); all five values must be valid and finite. Slope is computed with central differences.',
   },
   {
     name: 'KENTRA pilot dataset (10 districts)',
     license: 'MIT (this repository)',
     url: '',
-    tr: 'İstanbul, Ankara, İzmir, Adana ve Konya ilçeleri için yaz yüzey sıcaklığı (LST), NDVI, geçirimsiz yüzey ve iklim normalleri. Değerler, Landsat 8/9 TIRS ve Sentinel-2 tabanlı kentsel ısı adası çalışmalarında raporlanan aralıklardan derlenmiş temsili değerlerdir; sahaya özgü uzaktan algılama analizinin yerini tutmaz.',
-    en: 'Summer land surface temperature (LST), NDVI, impervious share and climate normals for districts of Istanbul, Ankara, Izmir, Adana and Konya. Values are representative figures compiled from ranges reported in Landsat 8/9 TIRS and Sentinel-2 based urban heat island studies; they do not replace a site-specific remote sensing analysis.',
+    tr: 'İstanbul, Ankara, İzmir, Adana ve Konya ilçeleri için temsili yaz yüzey sıcaklığı (LST), NDVI ve geçirimsiz yüzey profilleri ile yuvarlanmış temsili uzun dönem iklim değerleri. LST/NDVI değerleri, Landsat 8/9 TIRS ve Sentinel-2 tabanlı yayımlanmış kentsel ısı adası çalışmalarındaki aralıklardan derlenmiştir; KENTRA uydu görüntüsü indirmez veya işlemez. Profil ilçe ölçeğindedir: seçilen noktanın profil merkezine uzaklığı sonuçta gösterilir ve uzaklık arttıkça temsil gücü azalır (doğrulanmış bir mesafe eşiği yoktur). Sahaya özgü uzaktan algılama analizinin yerini tutmaz.',
+    en: 'Representative summer land surface temperature (LST), NDVI and impervious-share profiles plus rounded representative long-term climate values for districts of Istanbul, Ankara, Izmir, Adana and Konya. LST/NDVI values are compiled from ranges in published Landsat 8/9 TIRS and Sentinel-2 based urban heat island studies; KENTRA does not download or process satellite imagery. Profiles are district-scale: the distance from the selected point to the profile centre is shown with each result, and representativeness decreases with distance (there is no validated distance threshold). They do not replace a site-specific remote sensing analysis.',
   },
   {
     name: 'Copernicus Sentinel-2 & USGS Landsat 8/9',
     license: 'Open public data (Copernicus / USGS)',
     url: 'https://www.usgs.gov/landsat-missions',
-    tr: 'LST (Landsat termal bant 10) ve NDVI (Sentinel-2 B8/B4) için metodolojik referans. Mühendis modunda kendi uydu analizinizin LST/NDVI değerlerini girebilirsiniz.',
-    en: 'Methodological reference for LST (Landsat thermal band 10) and NDVI (Sentinel-2 B8/B4). In Engineer mode you can enter LST/NDVI from your own satellite analysis.',
+    tr: 'Yalnızca metodolojik referans: LST (Landsat termal bant 10) ve NDVI (Sentinel-2 B8/B4). KENTRA bu uydu verilerine doğrudan erişmez. Mühendis modunda kendi uydu analizinizin LST/NDVI değerlerini girebilirsiniz (mühendis girdisi olarak işaretlenir).',
+    en: 'Methodological reference only: LST (Landsat thermal band 10) and NDVI (Sentinel-2 B8/B4). KENTRA does not access these satellite data directly. In Engineer mode you can enter LST/NDVI from your own satellite analysis (labelled as engineer input).',
   },
   {
     name: 'OpenStreetMap',
@@ -38,6 +38,14 @@ const SOURCES = [
     tr: 'Harita altlığı. © OpenStreetMap contributors.',
     en: 'Base map. © OpenStreetMap contributors.',
   },
+]
+
+const SOURCE_CLASSES = [
+  { code: 'OPEN_METEO_HISTORICAL', tr: 'Open-Meteo tarihsel meteorolojik verileri (yağış, ET₀, sıcaklık, radyasyon).', en: 'Open-Meteo historical weather data (precipitation, ET₀, temperature, radiation).' },
+  { code: 'OPEN_METEO_ELEVATION_DEM', tr: 'Open-Meteo Elevation API — Copernicus DEM kaynaklı yükselti ve eğim.', en: 'Open-Meteo Elevation API — Copernicus DEM based elevation and slope.' },
+  { code: 'PILOT_REPRESENTATIVE', tr: 'Yerel pilot veri seti — temsili LST, NDVI, geçirimsiz yüzey ve iklim profilleri.', en: 'Local pilot dataset — representative LST, NDVI, impervious and climate profiles.' },
+  { code: 'USER_INPUT', tr: 'Mühendis girdileri — kullanıcının sağladığı değerler.', en: 'Engineer inputs — values provided by the user.' },
+  { code: 'MODEL_ASSUMPTION', tr: 'Varsayımsal değerler — ölçülmemiş, model tarafından üretilmiş (ör. kırsal referans, alan tipinden geçirimsiz yüzey).', en: 'Assumed values — not measured, generated by the model (e.g. rural reference, impervious share from site type).' },
 ]
 
 const LIBS = [
@@ -59,13 +67,13 @@ const VERDICTS: { code: VerdictCode; tr: string; en: string }[] = [
   },
   {
     code: 'RED',
-    tr: 'Eğim > %30, sulamasız ortamda kurak yılda kuruma riski > %50 veya alan zaten yoğun yeşil (NDVI > 0.6).',
-    en: 'Slope > 30%, dry-year die-back risk > 50% without irrigation, or the area is already densely green (NDVI > 0.6).',
+    tr: 'Eğim > %30, sulamasız ortamda kurak yılda kuruma riski > %50, alan zaten yoğun yeşil (NDVI > 0.6) ya da veriler geçerli olduğu hâlde istilacı olmayan hiçbir tür uygunluk eşiğini sağlamıyor.',
+    en: 'Slope > 30%, dry-year die-back risk > 50% without irrigation, the area is already densely green (NDVI > 0.6), or—with valid data—no non-invasive species reaches the suitability threshold.',
   },
   {
     code: 'GRAY',
-    tr: 'Koordinat Türkiye kapsamı dışında ya da temel veri eksik. Sahte sonuç üretilmez (DATA_MISSING).',
-    en: 'Coordinate outside Turkey coverage or essential data missing. No synthetic result is produced (DATA_MISSING).',
+    tr: 'Koordinat Türkiye kapsamı dışında, temel veri eksik (DATA_MISSING) ya da geçersiz (INVALID_DATA: NaN, sonsuz, negatif yağış, ET₀ ≤ 0, fiziksel aralık dışı). Sahte sonuç, tür önerisi veya simülasyon üretilmez.',
+    en: 'Coordinate outside Turkey coverage, essential data missing (DATA_MISSING) or invalid (INVALID_DATA: NaN, infinite, negative precipitation, ET₀ ≤ 0, outside physical ranges). No synthetic result, species mix or simulation is produced.',
   },
 ]
 
@@ -79,8 +87,24 @@ const LIMITS = [
     en: 'Outside the pilot dataset coverage (~25 km), LST/NDVI are unknown; the verdict is GRAY unless engineer inputs are provided.',
   },
   {
-    tr: 'Canlı iklim verisi tek bir yılı (son tam yıl) temsil eder; uzun dönem normalleri ile farklılık gösterebilir.',
-    en: 'Live climate data represents a single (last full) year and may differ from long-term normals.',
+    tr: 'Canlı iklim verisi tek bir yılı (son tamamlanmış takvim yılı) temsil eder; uzun dönem iklim normali değildir ve normallerden farklı olabilir.',
+    en: 'Live climate data represents a single (last completed calendar) year; it is not a long-term climate normal and may differ from normals.',
+  },
+  {
+    tr: 'Kurak yıl (konservatif) senaryosu deterministik bir stres testidir (yağış −%30, Tmax +2 °C, ET₀ +%8); istatistiksel güven aralığı değildir.',
+    en: 'The dry-year (conservative) scenario is a deterministic stress test (precipitation −30%, Tmax +2 °C, ET₀ +8%); it is not a statistical confidence interval.',
+  },
+  {
+    tr: 'Soğuma dönüşüm katsayısı (0.25), enerji tasarrufu (0.06/°C), karbon büyüme üssü (1.3), olgunlaşma referansı (20 yıl), kurak yıl büyüme çarpanı (0.8) ile UHI ve tür uygunluk ağırlıkları bilimsel olarak kalibre edilmesi gereken model varsayımlarıdır.',
+    en: 'The cooling conversion factor (0.25), energy saving (0.06/°C), carbon growth exponent (1.3), maturity reference (20 yr), dry-year growth multiplier (0.8) and the UHI and species-fit weights are model assumptions that still need scientific calibration.',
+  },
+  {
+    tr: 'Pilot LST/NDVI profilleri ilçe ölçeğinde temsili değerlerdir; seçilen noktadaki koşullar farklı olabilir. Kırsal referans sıcaklığı yalnızca mühendis LST girdisi varken varsayımla (yaz Tmax + 6 °C) hesaplanır ve bu durumda ölçüm değildir.',
+    en: 'Pilot LST/NDVI profiles are representative district-scale values; conditions at the selected point may differ. When only an engineer LST is given, the rural reference temperature is assumed (summer Tmax + 6 °C) and is not a measurement.',
+  },
+  {
+    tr: 'Pareto yatırım sıralamasına yalnızca GREEN (uygun) ve YELLOW (koşullu) alanlar, geçerli ve tam metriklerle alınır; RED ve GRAY alanlar nedenleriyle listelenir.',
+    en: 'Only GREEN (eligible) and YELLOW (conditional) sites with complete, valid metrics enter the Pareto investment ranking; RED and GRAY sites are listed with their reasons.',
   },
   {
     tr: '90 m çözünürlüklü DEM, küçük ölçekli mikro-topoğrafyayı (şevler, istinat duvarları) yakalayamaz.',
@@ -97,7 +121,7 @@ const LIMITS = [
 ]
 
 export default function MethodologyTab({ result, health }: { result: AnalyzeResponse | null; health: Health | null }) {
-  const { t, pick } = useI18n()
+  const { t, tx, pick } = useI18n()
   return (
     <div className="flex flex-col gap-5">
       <Section title={t('methodTitle')}>
@@ -125,6 +149,13 @@ export default function MethodologyTab({ result, health }: { result: AnalyzeResp
                   <span className="rounded-full border border-line px-2 py-0.5 text-[10px] text-muted">{s.license}</span>
                 </div>
                 <p className="mt-1 text-xs leading-relaxed text-muted">{pick(s)}</p>
+              </li>
+            ))}
+          </ul>
+          <ul className="mt-4 flex flex-col gap-1.5 text-xs text-muted">
+            {SOURCE_CLASSES.map((c) => (
+              <li key={c.code}>
+                <span className="font-medium text-fg">{tx(`src_class_${c.code}`)}</span> · {pick(c)}
               </li>
             ))}
           </ul>

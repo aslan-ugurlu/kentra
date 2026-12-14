@@ -36,7 +36,7 @@ export default function CompareTab({
   setSaved: (s: SavedAnalysis[] | ((p: SavedAnalysis[]) => SavedAnalysis[])) => void
   mode: ViewMode
 }) {
-  const { t, fmt } = useI18n()
+  const { t, tx, fmt } = useI18n()
   const { palette } = useTheme()
   const [selected, setSelected] = useState<string[]>([])
   const [res, setRes] = useState<CompareResponse | null>(null)
@@ -151,7 +151,9 @@ export default function CompareTab({
 
         <div className="flex min-w-0 flex-col gap-6">
           <Section title={t('paretoChart')} description={t('paretoChartDesc')}>
-            {res ? (
+            {res && points.length === 0 ? (
+              <p className="py-16 text-center text-[13px] text-warn">{t('noEligible')}</p>
+            ) : res ? (
               <>
                 <ResponsiveContainer width="100%" height={320}>
                   <ScatterChart margin={{ top: 10, right: 16, bottom: 24, left: 4 }}>
@@ -237,6 +239,7 @@ export default function CompareTab({
                       <th className="text-right">{t('carbon')}</th>
                       <th className="text-right">{t('survival')} %</th>
                       <th>Pareto</th>
+                      <th>{t('exclusionReason')}</th>
                       {mode === 'engineer' && <th>{t('front')}</th>}
                       {mode === 'engineer' && <th>{t('dominatedBy')}</th>}
                       {mode === 'engineer' && <th className="text-right">d*</th>}
@@ -254,8 +257,15 @@ export default function CompareTab({
                         <td className="text-right font-mono">{fmt(i.cooling_5y_c, 1)}</td>
                         <td className="text-right font-mono">{fmt(i.carbon_5y_t, 1)}</td>
                         <td className="text-right font-mono">{fmt(i.survival_pct, 0)}</td>
-                        <td className={i.pareto_optimal ? 'font-medium text-accent' : 'text-subtle'}>
-                          {i.eligible ? (i.pareto_optimal ? t('paretoOptimal') : t('dominated')) : 'GRAY'}
+                        <td className={`whitespace-nowrap ${i.pareto_optimal ? 'font-medium text-accent' : 'text-subtle'}`}>
+                          {i.eligible ? (i.pareto_optimal ? t('paretoOptimal') : t('dominated')) : t('notRanked')}
+                          {i.eligible && i.conditional && <span className="ml-1 text-warn">· {t('conditionalCandidate')}</span>}
+                        </td>
+                        <td className="text-muted">
+                          {i.exclusion_reason ? tx(`excl_${i.exclusion_reason}`) : '—'}
+                          {i.exclusion_reason && i.exclusion_fields?.length > 0 && (
+                            <span className="ml-1 font-mono text-[10.5px] text-subtle">({i.exclusion_fields.join(', ')})</span>
+                          )}
                         </td>
                         {mode === 'engineer' && <td className="font-mono">{i.pareto_front ?? '—'}</td>}
                         {mode === 'engineer' && <td className="text-muted">{i.dominated_by.map(labelOf).join(', ') || '—'}</td>}
@@ -265,7 +275,11 @@ export default function CompareTab({
                   </tbody>
                 </table>
               </div>
-              {res.notes.length > 0 && <p className="border-t border-line px-4 py-2.5 text-xs text-subtle">{res.notes.join(' ')}</p>}
+              <div className="flex flex-col gap-1 border-t border-line px-4 py-2.5 text-xs text-subtle">
+                {res.eligible_count === 0 && <p className="text-warn">{t('noEligible')}</p>}
+                <p>{t('rankingPolicy')}</p>
+                {mode === 'engineer' && res.notes.length > 0 && <p className="font-mono text-[10.5px]">{res.notes.join(' ')}</p>}
+              </div>
             </Section>
           )}
         </div>

@@ -10,8 +10,8 @@ import {
   scoreTone,
 } from '../components/ui'
 import { exportCsv, exportJson } from '../export'
-import { useI18n } from '../i18n'
-import type { AnalyzeResponse, UncertaintyMode, ViewMode } from '../types'
+import { useI18n, type DictKey } from '../i18n'
+import type { AnalyzeResponse, FieldSourceClass, UncertaintyMode, ViewMode } from '../types'
 
 export function EmptyState({ goSetup }: { goSetup: () => void }) {
   const { t } = useI18n()
@@ -39,7 +39,7 @@ export default function VerdictTab({
   onUncertainty: (m: UncertaintyMode) => void
   goSetup: () => void
 }) {
-  const { t, tx, pick, fmt } = useI18n()
+  const { t, tx, pick, fmt, lang } = useI18n()
   if (!result) return <EmptyState goSetup={goSetup} />
 
   const v = result.verdict
@@ -51,6 +51,18 @@ export default function VerdictTab({
   const cons = result.request.uncertainty_mode === 'conservative'
   const tl = result.timeline
   const mixIds = new Set(result.species_mix.map((x) => x.id))
+  const reasonCodes = new Set(v.reasons.map((r) => r.code))
+  const warnCodes = new Set(result.warnings.map((w) => w.code))
+  const grayHint: DictKey | null =
+    v.code !== 'GRAY'
+      ? null
+      : reasonCodes.has('INVALID_DATA') || reasonCodes.has('NON_FINITE_RESULT')
+        ? 'grayHintInvalid'
+        : reasonCodes.has('DATA_MISSING') && warnCodes.has('NO_VALID_CLIMATE')
+          ? 'grayHintNoClimate'
+          : reasonCodes.has('DATA_MISSING')
+            ? 'grayHint'
+            : null
   const pickSeries = (n: (p: (typeof tl)[number]) => number, c: (p: (typeof tl)[number]) => number) => ({
     trend: [0, ...tl.map(cons ? c : n)],
     band: [0, ...tl.map(cons ? n : c)],
@@ -66,7 +78,8 @@ export default function VerdictTab({
               <span className="truncate">{result.request.label ?? `${result.request.lat}, ${result.request.lon}`}</span>
               {site.pilot_name && (
                 <span className="text-subtle">
-                  · {t('pilotProfile')}: {site.pilot_name} ({fmt(site.pilot_distance_km, 1)} km)
+                  · {t('pilotProfile')}: {site.pilot_name} ({fmt(site.pilot_distance_km, 1)} km ·{' '}
+                  {t('src_class_PILOT_REPRESENTATIVE').toLocaleLowerCase(lang === 'tr' ? 'tr-TR' : 'en-US')})
                 </span>
               )}
             </div>
@@ -264,7 +277,7 @@ export default function VerdictTab({
                       ['Rural reference LST', `${fmt(site.rural_ref_c, 1)} °C`, site.provenance.rural_ref ?? site.provenance.surface],
                       ['ΔUHI', `${fmt(m.delta_uhi_c, 1)} °C`, ''],
                       ['NDVI', fmt(site.ndvi, 2), site.provenance.ndvi ?? site.provenance.surface],
-                      ['Impervious', `${fmt(site.impervious_pct, 0)} %`, site.provenance.impervious ?? ''],
+                      ['Impervious', `${fmt(site.impervious_pct, 0)} %`, site.provenance.impervious ?? (site.field_sources?.impervious_pct === 'MODEL_ASSUMPTION' ? 'ASSUMED: site type default' : site.provenance.surface)],
                       ['Water stress N / C', `${fmt(m.water_stress_index, 1)} / ${fmt(m.water_stress_index_conservative, 1)}`, ''],
                       ['Aridity index P/ET0', `${fmt(m.aridity_index, 3)} · ${m.aridity_class}`, ''],
                       ['Annual precipitation', `${fmt(site.annual_precip_mm, 0)} mm`, site.provenance.climate],
@@ -295,99 +308,167 @@ export default function VerdictTab({
             </Section>
           </div>
 
-          {result.warnings.length > 0 && (
-            <Section title={t('warnings')}>
-              <ul className="flex flex-col gap-1.5 text-[13px]">
-                {result.warnings.map((w, i) => (
-                  <li key={`${w.code}-${i}`} className="flex items-start gap-2.5 text-fg">
-                    <span className="mt-[7px] size-1 shrink-0 rounded-full bg-warn" aria-hidden />
-                    {pick(w)}
-                  </li>
-                ))}
-              </ul>
-            </Section>
-          )}
-
-          {eng && (
-            <Section
-              title={t('matrix')}
-              flush
-              actions={
-                <div className="flex gap-2">
-                  <button className="btn-ghost h-8 text-xs" onClick={() => exportJson(result)}>
-                    <FileJson className="size-3.5" aria-hidden /> {t('exportJson')}
-                  </button>
-                  <button className="btn-ghost h-8 text-xs" onClick={() => exportCsv(result)}>
-                    <FileSpreadsheet className="size-3.5" aria-hidden /> {t('exportCsv')}
-                  </button>
-                </div>
-              }
-            >
-              <div className="overflow-x-auto">
-                <table className="data-table num">
-                  <thead>
-                    <tr>
-                      {['Species', 'Layer', 'Score N', 'Score C', 'Surv. N', 'Surv. C', 'Drought', 'Heat', 'Rain', 'Cold', 'Slope', 'Irrig.', '×Native', '×Soil', 'Status'].map(
-                        (h) => (
-                          <th key={h}>{h}</th>
-                        ),
-                      )}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {result.species_matrix.map((sp) => (
-                      <tr key={sp.id} className={mixIds.has(sp.id) ? 'bg-accent-soft' : ''}>
-                        <td className="whitespace-nowrap">
-                          <span className="font-medium text-fg">{pick({ tr: sp.name_tr, en: sp.name_en })}</span>{' '}
-                          <span className="text-subtle italic">{sp.scientific_name}</span>
-                        </td>
-                        <td className="text-muted">{sp.layer}</td>
-                        <td className="font-mono font-semibold">{fmt(sp.score_nominal, 1)}</td>
-                        <td className="font-mono">{fmt(sp.score_conservative, 1)}</td>
-                        <td className="font-mono">{fmt(sp.survival_nominal_pct, 0)}%</td>
-                        <td className="font-mono">{fmt(sp.survival_conservative_pct, 0)}%</td>
-                        {(['drought', 'heat', 'rainfall', 'cold', 'slope', 'irrigation'] as const).map((f) => (
-                          <td
-                            key={f}
-                            className={`font-mono ${sp.factors[f] < 0.5 ? 'text-danger' : sp.factors[f] < 0.85 ? 'text-warn' : 'text-muted'}`}
-                          >
-                            {fmt(sp.factors[f], 2)}
-                          </td>
-                        ))}
-                        <td className="font-mono text-muted">{fmt(sp.factors.native_multiplier, 2)}</td>
-                        <td className="font-mono text-muted">{fmt(sp.factors.soil_multiplier, 2)}</td>
-                        <td className="whitespace-nowrap">
-                          {mixIds.has(sp.id) ? (
-                            <span className="font-medium text-accent">{t('inMix')}</span>
-                          ) : sp.excluded_reason ? (
-                            <span className="text-subtle">{tx(`excluded_${sp.excluded_reason}`)}</span>
-                          ) : (
-                            <span className="text-subtle">—</span>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </Section>
-          )}
         </>
       )}
 
-      {v.code === 'GRAY' && v.reasons.some((r) => r.code === 'DATA_MISSING') && (
-        <p className="panel p-4 text-[13px] text-muted">{t('grayHint')}</p>
+      {grayHint && <p className="panel p-4 text-[13px] text-muted">{t(grayHint)}</p>}
+
+      {result.warnings.length > 0 && (
+        <Section title={t('warnings')}>
+          <ul className="flex flex-col gap-1.5 text-[13px]">
+            {result.warnings.map((w, i) => (
+              <li key={`${w.code}-${i}`} className="flex items-start gap-2.5 text-fg">
+                <span className="mt-[7px] size-1 shrink-0 rounded-full bg-warn" aria-hidden />
+                <span>
+                  {pick(w)}
+                  {eng && <span className="ml-2 font-mono text-[10.5px] text-subtle">{w.code}</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Section>
       )}
 
-      {!s && eng && (
-        <div>
+      <DataProvenance result={result} eng={eng} />
+
+      {eng && result.species_matrix.length > 0 && (
+        <Section
+          title={t('matrix')}
+          flush
+          actions={
+            <div className="flex gap-2">
+              <button className="btn-ghost h-8 text-xs" onClick={() => exportJson(result)}>
+                <FileJson className="size-3.5" aria-hidden /> {t('exportJson')}
+              </button>
+              <button className="btn-ghost h-8 text-xs" onClick={() => exportCsv(result)}>
+                <FileSpreadsheet className="size-3.5" aria-hidden /> {t('exportCsv')}
+              </button>
+            </div>
+          }
+        >
+          <div className="overflow-x-auto">
+            <table className="data-table num">
+              <thead>
+                <tr>
+                  {['Species', 'Layer', 'Score N', 'Score C', 'Surv. N', 'Surv. C', 'Drought', 'Heat', 'Rain', 'Cold', 'Slope', 'Irrig.', '×Native', '×Soil', 'Status'].map(
+                    (h) => (
+                      <th key={h}>{h}</th>
+                    ),
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {result.species_matrix.map((sp) => (
+                  <tr key={sp.id} className={mixIds.has(sp.id) ? 'bg-accent-soft' : ''}>
+                    <td className="whitespace-nowrap">
+                      <span className="font-medium text-fg">{pick({ tr: sp.name_tr, en: sp.name_en })}</span>{' '}
+                      <span className="text-subtle italic">{sp.scientific_name}</span>
+                    </td>
+                    <td className="text-muted">{sp.layer}</td>
+                    <td className="font-mono font-semibold">{fmt(sp.score_nominal, 1)}</td>
+                    <td className="font-mono">{fmt(sp.score_conservative, 1)}</td>
+                    <td className="font-mono">{fmt(sp.survival_nominal_pct, 0)}%</td>
+                    <td className="font-mono">{fmt(sp.survival_conservative_pct, 0)}%</td>
+                    {(['drought', 'heat', 'rainfall', 'cold', 'slope', 'irrigation'] as const).map((f) => (
+                      <td
+                        key={f}
+                        className={`font-mono ${sp.factors[f] < 0.5 ? 'text-danger' : sp.factors[f] < 0.85 ? 'text-warn' : 'text-muted'}`}
+                      >
+                        {fmt(sp.factors[f], 2)}
+                      </td>
+                    ))}
+                    <td className="font-mono text-muted">{fmt(sp.factors.native_multiplier, 2)}</td>
+                    <td className="font-mono text-muted">{fmt(sp.factors.soil_multiplier, 2)}</td>
+                    <td className="whitespace-nowrap">
+                      {mixIds.has(sp.id) ? (
+                        <span className="font-medium text-accent">{t('inMix')}</span>
+                      ) : sp.excluded_reason ? (
+                        <span className="text-subtle">{tx(`excluded_${sp.excluded_reason}`)}</span>
+                      ) : (
+                        <span className="text-subtle">—</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Section>
+      )}
+      {!s && eng && result.species_matrix.length === 0 && (
+        <div className="flex gap-2">
           <button className="btn-ghost h-8 text-xs" onClick={() => exportJson(result)}>
             <FileJson className="size-3.5" aria-hidden /> {t('exportJson')}
+          </button>
+          <button className="btn-ghost h-8 text-xs" onClick={() => exportCsv(result)}>
+            <FileSpreadsheet className="size-3.5" aria-hidden /> {t('exportCsv')}
           </button>
         </div>
       )}
 
       <p className="text-xs text-subtle">{pick({ tr: result.disclaimer_tr, en: result.disclaimer_en })}</p>
     </div>
+  )
+}
+
+const SOURCE_ORDER: FieldSourceClass[] = [
+  'OPEN_METEO_HISTORICAL',
+  'OPEN_METEO_ELEVATION_DEM',
+  'PILOT_REPRESENTATIVE',
+  'USER_INPUT',
+  'MODEL_ASSUMPTION',
+]
+
+/** Which source every value came from, plus the integrity report of the daily climate series. */
+function DataProvenance({ result, eng }: { result: AnalyzeResponse; eng: boolean }) {
+  const { t, tx, fmt } = useI18n()
+  const site = result.site
+  const fs = site.field_sources ?? {}
+  const groups = SOURCE_ORDER.map((cls) => ({ cls, fields: Object.keys(fs).filter((f) => fs[f] === cls) })).filter(
+    (g) => g.fields.length > 0,
+  )
+  const q = site.climate_quality
+  if (groups.length === 0 && !q && !site.climate_period) return null
+  return (
+    <Section title={t('dataProvenance')} description={t('dataProvenanceDesc')}>
+      <dl className="grid gap-x-6 gap-y-2 text-[13px] sm:grid-cols-[auto_1fr]">
+        {groups.map((g) => (
+          <div key={g.cls} className="contents">
+            <dt className="text-muted">{tx(`src_class_${g.cls}`)}</dt>
+            <dd className="text-fg">{g.fields.map((f) => tx(`fld_${f}`)).join(', ')}</dd>
+          </div>
+        ))}
+        {site.climate_period && (
+          <>
+            <dt className="text-muted">{t('climatePeriod')}</dt>
+            <dd className="text-xs text-fg">
+              {result.data_source === 'LIVE_OPEN_METEO' && q
+                ? `${q.year} · ${t('climatePeriodLive')}`
+                : site.field_sources?.annual_precip_mm === 'PILOT_REPRESENTATIVE'
+                  ? t('climatePeriodPilot')
+                  : site.climate_period}
+            </dd>
+          </>
+        )}
+        {q && (
+          <>
+            <dt className="text-muted">{t('climateCoverage')}</dt>
+            <dd className="text-xs">
+              <span className={q.accepted ? 'text-accent' : 'text-danger'}>
+                {q.year} · {q.accepted ? t('climateQualityOk') : t('climateQualityRejected')}
+              </span>
+              {eng && (
+                <span className="num ml-2 font-mono text-subtle">
+                  {Object.entries(q.coverage)
+                    .map(([k, c]) => `${k} ${fmt(c.coverage_pct, 1)}%`)
+                    .join(' · ')}
+                  {q.rejection_reasons.length > 0 && ` · ${q.rejection_reasons.join(', ')}`}
+                </span>
+              )}
+            </dd>
+          </>
+        )}
+      </dl>
+    </Section>
   )
 }
