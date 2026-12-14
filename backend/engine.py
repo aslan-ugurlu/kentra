@@ -37,6 +37,7 @@ from models import (
     TimelinePoint,
     Verdict,
 )
+from validation import InvalidInputError, find_non_finite, require_finite, require_number, site_issues
 
 DATA_DIR = Path(__file__).resolve().parent
 
@@ -77,7 +78,8 @@ MIN_SPECIES_SCORE = 40.0
 ASSUMPTIONS = [
     "UHI = 100·(0.35·ΔT/10 + 0.25·(LST−30)/20 + 0.20·(1−NDVI/0.6) + 0.20·impervious), each term clipped to [0,1].",
     "Water stress = 100·(0.5·(0.9−AI)/0.7 + 0.3·(Tmax−28)/14 + 0.2·(700−P)/500), AI = P/ET0 (UNEP aridity index).",
-    "Conservative scenario: precipitation −30 %, summer Tmax +2 °C, ET0 +8 % (dry year / +2 °C climate stress test).",
+    "Conservative scenario: precipitation −30 %, summer Tmax +2 °C, ET0 +8 % (dry year / +2 °C climate stress test). "
+    "It is a deterministic what-if scenario, not a statistical confidence interval.",
     "Slope from 5-point DEM stencil (centre + 4 neighbours at 100 m): slope = √(dz/dx² + dz/dy²)·100.",
     "Species score = weighted fit (drought 0.28, heat 0.14, rainfall 0.14, cold 0.16, slope 0.10, irrigation 0.18) × native × soil × invasive multipliers; a limiting factor f < 0.5 multiplies the score by (0.3 + 1.4·f) (Liebig penalty).",
     "Survival = (0.15 + 0.80·score/100) × (1 − establishment penalty[irrigation] × clip(WSI/70, 0.3, 1.3)).",
@@ -89,6 +91,11 @@ ASSUMPTIONS = [
     "Household equivalent = 700 kWh/yr air-conditioning electricity.",
     "Supplementary water demand (m³/tree·yr, mature-ish year 5): none 0.2, low 0.5, medium 1.2, high 3.0, × (1 + WSI/100).",
     "Costs are indicative 2026 TL unit prices (sapling + soil preparation + mulch + irrigation + 5-year maintenance).",
+    "All coefficients above (e.g. air/surface cooling 0.25, energy saving 0.06/°C, carbon growth exponent 1.3, "
+    "maturity reference 20 yr, dry-year growth 0.8, UHI and species-fit weights) are model assumptions that still "
+    "need scientific calibration against local field measurements.",
+    "Invalid inputs (NaN, ±inf, negative rainfall, ET0 ≤ 0, values outside physical/model ranges) are rejected: "
+    "the verdict becomes GRAY and no species mix, plan or simulation is produced.",
 ]
 
 DISCLAIMER_TR = (
@@ -116,6 +123,13 @@ REQUIRED_FIELDS = (
 # Helpers
 # --------------------------------------------------------------------------- #
 def clamp(x: float, lo: float = 0.0, hi: float = 1.0) -> float:
+    """Clip a *finite* value to [lo, hi].
+
+    NaN / ±inf are rejected instead of being turned into a valid-looking bound
+    (``max(0, min(1, nan))`` used to return 1.0 and hid corrupt inputs).
+    """
+    if not math.isfinite(x):
+        raise InvalidInputError("clamp", x, "NOT_FINITE")
     return max(lo, min(hi, x))
 
 
@@ -159,6 +173,10 @@ def approx_climate_zone(lat: float, lon: float) -> str:
 # 1. Urban Heat Island score
 # --------------------------------------------------------------------------- #
 def uhi_score(lst_c: float, rural_ref_c: float, ndvi: float, impervious_pct: float) -> float:
+    lst_c = require_number("lst_summer_c", lst_c)
+    rural_ref_c = require_number("rural_ref_c", rural_ref_c)
+    ndvi = require_number("ndvi", ndvi)
+    impervious_pct = require_number("impervious_pct", impervious_pct)
     delta = lst_c - rural_ref_c
     s_delta = clamp(delta / 10.0)
     s_lst = clamp((lst_c - 30.0) / 20.0)
@@ -171,7 +189,15 @@ def uhi_score(lst_c: float, rural_ref_c: float, ndvi: float, impervious_pct: flo
 # 2. Drought / water stress
 # --------------------------------------------------------------------------- #
 def aridity_index(precip_mm: float, et0_mm: float) -> float:
-    return precip_mm / et0_mm if et0_mm > 0 else 0.0
+    """UNEP aridity index P / ET0.
+
+    Precipitation must be a finite value ≥ 0 and ET0 a finite value > 0; any
+    other input raises ``InvalidInputError`` (it used to return 0.0 for
+    ET0 = 0 and a negative index for negative rainfall).
+    """
+    precip_mm = require_number("annual_precip_mm", precip_mm)
+    et0_mm = require_number("et0_annual_mm", et0_mm)
+    return precip_mm / et0_mm
 
 
 def aridity_class(ai: float) -> str:
@@ -187,6 +213,7 @@ def aridity_class(ai: float) -> str:
 
 
 def water_stress_index(precip_mm: float, tmax_c: float, et0_mm: float) -> float:
+    tmax_c = require_finite("summer_tmax_c", tmax_c)  # may be the stress-test Tmax (+2 °C)
     ai = aridity_index(precip_mm, et0_mm)
     s_ai = clamp((0.9 - ai) / 0.7)
     s_t = clamp((tmax_c - 28.0) / 14.0)
@@ -209,16 +236,22 @@ def slope_from_elevations(center: float, north: float, south: float, east: float
     ``center`` is kept in the signature for telemetry/symmetry; a pure central
     difference is less sensitive to single-cell DEM noise than one-sided terms.
     """
+    for name, v in (("center", center), ("north", north), ("south", south), ("east", east), ("west", west)):
+        require_number(f"elevation_{name}", v, range_key="elevation_m")
+    if not (math.isfinite(spacing_m) and spacing_m > 0):
+        raise InvalidInputError("spacing_m", spacing_m, "NOT_POSITIVE")
     dzdx = (east - west) / (2.0 * spacing_m)
     dzdy = (north - south) / (2.0 * spacing_m)
     return r(100.0 * math.hypot(dzdx, dzdy), 1)
 
 
 def cold_need(winter_min_c: float) -> float:
+    winter_min_c = require_number("winter_min_c", winter_min_c)
     return r(clamp(1.0 + (4.0 - winter_min_c) / 3.0, 1.0, 5.0), 2)
 
 
 def heat_need(tmax_c: float) -> float:
+    tmax_c = require_finite("summer_tmax_c", tmax_c)  # may be the stress-test Tmax (+2 °C)
     return r(1.0 + 4.0 * clamp((tmax_c - 26.0) / 16.0), 2)
 
 
@@ -306,10 +339,10 @@ def rank_species(nominal: ClimateContext, conservative: ClimateContext,
         selected_factors = f_c if mode == "conservative" else f_n
         selected_score = s_c if mode == "conservative" else s_n
         excluded = None
-        if selected_score < MIN_SPECIES_SCORE:
+        if sp.get("invasive"):
+            excluded = "INVASIVE"  # never part of a default planting recommendation
+        elif selected_score < MIN_SPECIES_SCORE:
             excluded = "LOW_SCORE"
-        elif sp.get("invasive"):
-            excluded = "INVASIVE"
         row = SpeciesScore(
             id=sp["id"], scientific_name=sp["scientific_name"], name_tr=sp["name_tr"], name_en=sp["name_en"],
             layer=sp["layer"], score_nominal=s_n, score_conservative=s_c,
@@ -324,14 +357,21 @@ def rank_species(nominal: ClimateContext, conservative: ClimateContext,
 
 def select_mix(ranked: list[tuple[dict, SpeciesScore, float, float]], mode: str
                ) -> list[tuple[dict, SpeciesScore, float, float, float]]:
-    """Pick the best species per Miyawaki layer. Returns (sp, row, surv_n, surv_c, share)."""
+    """Pick the best eligible species per Miyawaki layer. Returns (sp, row, surv_n, surv_c, share).
+
+    Only species without an ``excluded_reason`` are eligible. Invasive species are
+    never re-admitted as a "last resort"; a layer without an eligible species is
+    simply left empty and the shares of the remaining layers are renormalised
+    proportionally to their default weights. An empty list means no species fits.
+    """
     picks: dict[str, tuple] = {}
     for layer in LAYER_SHARES:
-        candidates = [x for x in ranked if x[0]["layer"] == layer and x[1].excluded_reason is None]
-        if not candidates:  # allow invasive only as a last resort
-            candidates = [x for x in ranked if x[0]["layer"] == layer and x[1].excluded_reason == "INVASIVE"]
+        candidates = [x for x in ranked if x[0]["layer"] == layer and x[1].excluded_reason is None
+                      and not x[0].get("invasive")]
         if candidates:
             picks[layer] = candidates[0]
+    if not picks:
+        return []
     total = sum(LAYER_SHARES[layer] for layer in picks)
     return [(*picks[layer], LAYER_SHARES[layer] / total) for layer in LAYER_SHARES if layer in picks]
 
@@ -450,20 +490,44 @@ def decide(uhi: float, ndvi: float, slope: float, irrigation: str, survival_cons
     return "YELLOW", reasons, "medium"
 
 
-def gray_response(req: AnalyzeRequest, site: SiteData, reasons: list[Reason]) -> AnalyzeResponse:
+def gray_response(req: AnalyzeRequest, site: SiteData, reasons: list[Reason],
+                  warnings: Optional[list[Reason]] = None) -> AnalyzeResponse:
+    """GRAY verdict: no metrics, species mix, plan or simulation is produced."""
     return AnalyzeResponse(
         analysis_id=uuid.uuid4().hex[:12], created_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
         request=req, verdict=Verdict(code="GRAY", reasons=reasons, confidence="none"),
         data_source="DATA_MISSING" if site.data_source == "DATA_MISSING" else site.data_source, site=site,
+        warnings=list(warnings if warnings is not None else site.data_issues),
         assumptions=ASSUMPTIONS, disclaimer_tr=DISCLAIMER_TR, disclaimer_en=DISCLAIMER_EN,
     )
+
+
+_ISSUE_TEXT = {
+    "MISSING": ("eksik", "missing"),
+    "NOT_A_NUMBER": ("sayı değil", "not a number"),
+    "NAN": ("NaN", "NaN"),
+    "INFINITE": ("sonsuz", "infinite"),
+    "NOT_FINITE": ("sonlu değil", "not finite"),
+    "BELOW_RANGE": ("geçerli aralığın altında", "below valid range"),
+    "ABOVE_RANGE": ("geçerli aralığın üstünde", "above valid range"),
+    "NOT_POSITIVE": ("pozitif değil", "not positive"),
+    "WINTER_MIN_ABOVE_SUMMER_TMAX": ("kış minimumu yaz maksimumundan yüksek", "winter minimum above summer maximum"),
+}
+
+
+def invalid_data_reason(issues: list[tuple[str, object, str]]) -> Reason:
+    def fmt(lang: int) -> str:
+        return "; ".join(f"{f}={v!r} ({_ISSUE_TEXT.get(code, (code, code))[lang]})" for f, v, code in issues)
+    return R("INVALID_DATA",
+             f"Geçersiz veya fiziksel olarak tutarsız veri: {fmt(0)}. Karar, tür önerisi ve simülasyon üretilmedi.",
+             f"Invalid or physically inconsistent data: {fmt(1)}. No verdict, species mix or simulation was produced.")
 
 
 # --------------------------------------------------------------------------- #
 # Orchestration
 # --------------------------------------------------------------------------- #
 def analyze(req: AnalyzeRequest, site: SiteData) -> AnalyzeResponse:
-    # ---- GRAY gates: coverage + data completeness (no fake results) -----------
+    # ---- GRAY gates: coverage + data completeness + data validity -------------
     if not in_turkey(req.lat, req.lon):
         return gray_response(req, site, [R(
             "OUT_OF_COVERAGE", "Koordinat Türkiye kapsama alanı dışında (lat 35.8–42.2, lon 25.6–44.9).",
@@ -473,9 +537,29 @@ def analyze(req: AnalyzeRequest, site: SiteData) -> AnalyzeResponse:
         return gray_response(req, site, [R(
             "DATA_MISSING", f"Temel veri eksik: {', '.join(missing)}. Sahte sonuç üretilmedi.",
             f"Essential data missing: {', '.join(missing)}. No synthetic result was produced.")])
+    issues = site_issues(site)
+    if issues:
+        return gray_response(req, site, [invalid_data_reason(issues)])
+    if not load_species():
+        return gray_response(req, site, [R(
+            "SPECIES_DATA_MISSING", "Tür veri tabanı boş veya okunamadı; tür önerisi üretilemez.",
+            "The species database is empty or unreadable; no species recommendation can be made.")])
+    try:
+        res = _analyze_valid(req, site)
+    except InvalidInputError as exc:  # defensive: any invalid value reaching the model → GRAY
+        return gray_response(req, site, [invalid_data_reason([(exc.field, exc.value, exc.reason)])])
+    bad = find_non_finite(res.model_dump())
+    if bad:
+        return gray_response(req, site, [R(
+            "NON_FINITE_RESULT", f"Model sonlu olmayan değer üretti ({', '.join(bad[:5])}); sonuç gösterilmedi.",
+            f"The model produced non-finite values ({', '.join(bad[:5])}); no result is shown.")])
+    return res
 
+
+def _analyze_valid(req: AnalyzeRequest, site: SiteData) -> AnalyzeResponse:
+    """Full analysis on complete, validated site data."""
     impervious = site.impervious_pct if site.impervious_pct is not None else DEFAULT_IMPERVIOUS[req.site_type]
-    warnings: list[Reason] = []
+    warnings: list[Reason] = list(site.data_issues)
     if site.impervious_pct is None:
         warnings.append(R("IMPERVIOUS_ASSUMED", f"Geçirimsiz yüzey oranı alan tipinden varsayıldı (%{impervious}).",
                           f"Impervious share assumed from site type ({impervious}%)."))
@@ -498,8 +582,30 @@ def analyze(req: AnalyzeRequest, site: SiteData) -> AnalyzeResponse:
     ranked = rank_species(nom_ctx, cons_ctx, req.uncertainty_mode)
     mix = select_mix(ranked, req.uncertainty_mode)
     if not mix:
-        return gray_response(req, site, [R("NO_SUITABLE_SPECIES", "Bu koşullar için uygun tür bulunamadı.",
-                                           "No suitable species found for these conditions.")])
+        # Data are complete and valid (checked above), so an empty mix is an ecological
+        # finding, not a data gap: RED without a planting plan or simulated benefits.
+        confidence = "low" if site.pilot_id is None else "medium"
+        return AnalyzeResponse(
+            analysis_id=uuid.uuid4().hex[:12], created_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            request=req, verdict=Verdict(code="RED", reasons=[R(
+                "NO_SUITABLE_SPECIES",
+                f"Veriler tam ve geçerli; ancak istilacı olmayan hiçbir tür bu koşullarda minimum uygunluk "
+                f"skorunu ({MIN_SPECIES_SCORE:.0f}) sağlamıyor (ekolojik uygunsuzluk). Dikim önerilmez.",
+                f"Data are complete and valid, but no non-invasive species reaches the minimum suitability "
+                f"score ({MIN_SPECIES_SCORE:.0f}) under these conditions (ecological unsuitability). Planting is not recommended.",
+            )], confidence=confidence),
+            data_source=site.data_source, site=site, metrics=metrics,
+            species_matrix=[row for _, row, _, _ in ranked], warnings=warnings, assumptions=ASSUMPTIONS,
+            disclaimer_tr=DISCLAIMER_TR, disclaimer_en=DISCLAIMER_EN,
+        )
+    missing_layers = [layer for layer in LAYER_SHARES if layer not in {sp["layer"] for sp, *_ in mix}]
+    if missing_layers:
+        warnings.append(R(
+            "LAYER_WITHOUT_SPECIES",
+            f"Uygun tür bulunamayan katman(lar): {', '.join(missing_layers)}. Bu katmanlar boş bırakıldı; "
+            "kalan katmanların payları varsayılan oranlarına göre yeniden ölçeklendi.",
+            f"Layer(s) without a suitable species: {', '.join(missing_layers)}. They were left empty and the "
+            "remaining layers' shares were rescaled in proportion to their default weights."))
 
     planted_fraction = PLANTED_FRACTION[req.site_type]
     planted_area = req.area_m2 * planted_fraction
@@ -523,10 +629,6 @@ def analyze(req: AnalyzeRequest, site: SiteData) -> AnalyzeResponse:
     if site.pilot_id is None and confidence != "low":
         confidence = "low"  # satellite metrics come from user overrides only
 
-    for sp, row, _, _, _ in mix:
-        if sp.get("invasive"):
-            warnings.append(R("INVASIVE_IN_MIX", f"{sp['name_tr']} istilacı bir türdür; kontrollü kullanılmalı.",
-                              f"{sp['name_en']} is invasive; use only under control."))
     if req.budget_try is not None and req.budget_try < cost:
         warnings.append(R("BUDGET_GAP", f"Tahmini maliyet ({cost:,.0f} TL) bütçenin üzerinde.",
                           f"Estimated cost ({cost:,.0f} TRY) exceeds the budget."))
@@ -616,14 +718,65 @@ def _dominates(a: np.ndarray, b: np.ndarray) -> bool:
     return bool(np.all(a <= b) and np.any(a < b))
 
 
+# Investment-ranking policy (verdict → treatment)
+RANKABLE_VERDICTS = {"GREEN": "eligible", "YELLOW": "conditional"}
+RANKING_POLICY = {
+    "GREEN": "ranked (eligible candidate)",
+    "YELLOW": "ranked as a conditional candidate (support measures required)",
+    "RED": "not ranked: not suitable for investment; shown with its reasons",
+    "GRAY": "not ranked: insufficient or invalid data; shown with its reasons",
+    "metrics": "cost > 0, cooling ≥ 0, carbon ≥ 0 and 0 ≤ survival ≤ 100, all finite; otherwise not ranked",
+}
+# Physical validity of each objective value: (lower, lower_inclusive, upper)
+_OBJECTIVE_BOUNDS = {
+    "cost_try": (0.0, False, None),
+    "cooling_5y_c": (0.0, True, None),
+    "carbon_5y_t": (0.0, True, None),
+    "survival_pct": (0.0, True, 100.0),
+}
+
+
+def _metric_problems(it: CompareItem) -> tuple[list[str], list[str]]:
+    """Return (missing fields, invalid fields) of the Pareto objectives."""
+    missing, invalid = [], []
+    for k in OBJECTIVES:
+        v = getattr(it, k, None)
+        if v is None:
+            missing.append(k)
+            continue
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+            invalid.append(k)
+            continue
+        lo, lo_inc, hi = _OBJECTIVE_BOUNDS[k]
+        if v < lo or (not lo_inc and v <= lo) or (hi is not None and v > hi):
+            invalid.append(k)
+    return missing, invalid
+
+
 def pareto_compare(items: list[CompareItem]) -> CompareResponse:
     notes: list[str] = []
-    eligible_idx = [
-        i for i, it in enumerate(items)
-        if it.verdict != "GRAY" and all(getattr(it, k) is not None for k in OBJECTIVES)
-    ]
-    if len(eligible_idx) < len(items):
-        notes.append("GRAY or incomplete analyses are excluded from the Pareto ranking.")
+    exclusion: dict[int, tuple[str, list[str]]] = {}
+    for i, it in enumerate(items):
+        if it.verdict not in RANKABLE_VERDICTS:
+            exclusion[i] = (f"VERDICT_{it.verdict}", [])
+            continue
+        missing, invalid = _metric_problems(it)
+        if invalid:
+            exclusion[i] = ("INVALID_METRICS", invalid + missing)
+        elif missing:
+            exclusion[i] = ("MISSING_METRICS", missing)
+    eligible_idx = [i for i in range(len(items)) if i not in exclusion]
+    codes = {code for code, _ in exclusion.values()}
+    if "VERDICT_RED" in codes:
+        notes.append("RED sites are not investment candidates and are excluded from the Pareto ranking.")
+    if "VERDICT_GRAY" in codes:
+        notes.append("GRAY sites (insufficient or invalid data) are excluded from the Pareto ranking.")
+    if codes & {"MISSING_METRICS", "INVALID_METRICS"}:
+        notes.append("Sites with missing, non-finite or physically invalid metrics are excluded from the Pareto ranking.")
+    if any(items[i].verdict == "YELLOW" for i in eligible_idx):
+        notes.append("YELLOW sites are ranked as conditional candidates: support measures are required.")
+    if not eligible_idx:
+        notes.append("No eligible investment candidate: no Pareto ranking was produced.")
 
     fronts: dict[int, int] = {}
     dominated_by: dict[int, list[str]] = {i: [] for i in range(len(items))}
@@ -656,16 +809,23 @@ def pareto_compare(items: list[CompareItem]) -> CompareResponse:
     order = sorted(eligible_idx, key=lambda i: (fronts[i], distance[i]))
     rank = {i: n + 1 for n, i in enumerate(order)}
 
+    def safe(v):  # never echo NaN / ±inf back into the JSON response
+        return v if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else None
+
     out = []
     for i, it in enumerate(items):
         ok = i in fronts
+        reason, fields = exclusion.get(i, (None, []))
         out.append(CompareResultItem(
-            id=it.id, label=it.label, verdict=it.verdict, cost_try=it.cost_try, cooling_5y_c=it.cooling_5y_c,
-            carbon_5y_t=it.carbon_5y_t, survival_pct=it.survival_pct, eligible=ok,
+            id=it.id, label=it.label, verdict=it.verdict, cost_try=safe(it.cost_try), cooling_5y_c=safe(it.cooling_5y_c),
+            carbon_5y_t=safe(it.carbon_5y_t), survival_pct=safe(it.survival_pct), eligible=ok,
             pareto_optimal=ok and fronts[i] == 1, pareto_front=fronts.get(i), dominated_by=dominated_by[i],
             utopia_distance=r(distance[i], 3) if ok else None, rank=rank.get(i),
+            conditional=ok and RANKABLE_VERDICTS.get(it.verdict) == "conditional",
+            exclusion_reason=reason, exclusion_fields=fields,
         ))
     out.sort(key=lambda x: (x.rank is None, x.rank or 0))
     return CompareResponse(
         objectives=OBJECTIVES, items=out, pareto_ids=[x.id for x in out if x.pareto_optimal], notes=notes,
+        eligible_count=len(eligible_idx), ranking_policy=RANKING_POLICY,
     )

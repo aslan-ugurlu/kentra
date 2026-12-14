@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 SiteType = Literal["park", "okul_bahcesi", "refuj", "bos_arsa", "kampus"]
 Irrigation = Literal["none", "limited", "regular"]
@@ -17,6 +17,9 @@ DataSourceMode = Literal["LIVE_OPEN_METEO", "LOCAL_CACHED_DATASET", "DATA_MISSIN
 # Requests
 # --------------------------------------------------------------------------- #
 class AnalyzeRequest(BaseModel):
+    # NaN / ±Infinity are not valid JSON numbers; reject them with HTTP 422.
+    model_config = ConfigDict(allow_inf_nan=False)
+
     lat: float = Field(..., ge=-90, le=90, description="Latitude (Turkey: 35.8–42.2)")
     lon: float = Field(..., ge=-180, le=180, description="Longitude (Turkey: 25.6–44.9)")
     area_m2: float = Field(..., ge=100, le=200_000, description="Area to afforest (m²)")
@@ -34,6 +37,8 @@ class AnalyzeRequest(BaseModel):
 
 
 class CompareItem(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
+
     id: str
     label: str
     verdict: VerdictCode = "YELLOW"
@@ -50,6 +55,42 @@ class CompareRequest(BaseModel):
 # --------------------------------------------------------------------------- #
 # Site data (resolved from live API / pilot dataset / user overrides)
 # --------------------------------------------------------------------------- #
+class Reason(BaseModel):
+    code: str
+    tr: str
+    en: str
+
+
+class VariableCoverage(BaseModel):
+    """Completeness of one daily meteorological variable for the requested period."""
+    received: int  # length of the array returned by the API
+    valid_days: int  # finite, physically valid values on valid, unique, in-period dates
+    missing_days: int  # null values or dates absent from the series
+    invalid_values: int  # NaN, ±inf, non-numeric or physically impossible values
+    coverage_pct: float  # valid_days / expected_days · 100
+
+
+class ClimateQuality(BaseModel):
+    """Integrity report of the Open-Meteo daily series used for annual climate values."""
+    source: str
+    period: str
+    year: int
+    leap_year: bool
+    expected_days: int
+    received_dates: int
+    valid_unique_dates: int
+    missing_dates: int
+    duplicate_dates: int
+    invalid_dates: int
+    out_of_period_dates: int
+    unordered: bool
+    length_mismatch: dict[str, int] = Field(default_factory=dict)
+    coverage: dict[str, VariableCoverage] = Field(default_factory=dict)
+    tmax_below_tmin_days: int = 0
+    accepted: bool = False
+    rejection_reasons: list[str] = Field(default_factory=list)
+
+
 class SiteData(BaseModel):
     lat: float
     lon: float
@@ -72,17 +113,17 @@ class SiteData(BaseModel):
     data_source: DataSourceMode = "DATA_MISSING"
     provenance: dict[str, str] = Field(default_factory=dict)
     notes: list[str] = Field(default_factory=list)
+    # Source class of every value: OPEN_METEO_HISTORICAL, OPEN_METEO_ELEVATION_DEM,
+    # PILOT_REPRESENTATIVE, USER_INPUT or MODEL_ASSUMPTION.
+    field_sources: dict[str, str] = Field(default_factory=dict)
+    climate_period: Optional[str] = None
+    climate_quality: Optional[ClimateQuality] = None
+    data_issues: list[Reason] = Field(default_factory=list)
 
 
 # --------------------------------------------------------------------------- #
 # Responses
 # --------------------------------------------------------------------------- #
-class Reason(BaseModel):
-    code: str
-    tr: str
-    en: str
-
-
 class Verdict(BaseModel):
     code: VerdictCode
     reasons: list[Reason]
@@ -232,6 +273,11 @@ class CompareResultItem(BaseModel):
     dominated_by: list[str]
     utopia_distance: Optional[float]
     rank: Optional[int]
+    # Investment-ranking policy: only GREEN (eligible) and YELLOW (conditionally eligible)
+    # sites with complete, finite, physically valid metrics are ranked.
+    conditional: bool = False
+    exclusion_reason: Optional[str] = None  # VERDICT_RED | VERDICT_GRAY | MISSING_METRICS | INVALID_METRICS
+    exclusion_fields: list[str] = Field(default_factory=list)
 
 
 class CompareResponse(BaseModel):
@@ -239,3 +285,5 @@ class CompareResponse(BaseModel):
     items: list[CompareResultItem]
     pareto_ids: list[str]
     notes: list[str]
+    eligible_count: int = 0
+    ranking_policy: dict[str, str] = Field(default_factory=dict)
